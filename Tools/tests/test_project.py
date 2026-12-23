@@ -76,6 +76,13 @@ class ProjectContractTests(unittest.TestCase):
             text=path.read_text()
             for module in forbidden: self.assertNotIn(module,text)
 
+    def test_settings_bindings_do_not_project_through_immutable_dependency(self):
+        for path in ROOT.glob("LensPilotAI/Features/**/*.swift"):
+            text=path.read_text(encoding="utf-8")
+            self.assertNotIn("$model.settings",text,str(path))
+            if "$settings.values" in text:
+                self.assertIn("@Bindable var settings = model.settings",text,str(path))
+
     def test_all_project_contracts(self):
         self.assertTrue(validator.validate())
 

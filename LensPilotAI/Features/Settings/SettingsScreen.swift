@@ -6,43 +6,44 @@ struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmReset = false
     var body: some View {
+        @Bindable var settings = model.settings
         NavigationStack {
             Form {
                 Section("Photography assistant") {
-                    Toggle("Intelligent guidance", isOn: $model.settings.values.assistance)
-                    Toggle("Composition grid", isOn: $model.settings.values.grid)
-                    Toggle("Haptic feedback", isOn: $model.settings.values.haptics)
-                    Picker("Default mode", selection: $model.settings.values.mode) { ForEach(PhotographyMode.allCases) { Text(LocalizedStringKey($0.title)).tag($0) } }
-                    Picker("Composition", selection: $model.settings.values.composition) { ForEach(CompositionStyle.allCases) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) } }
+                    Toggle("Intelligent guidance", isOn: $settings.values.assistance)
+                    Toggle("Composition grid", isOn: $settings.values.grid)
+                    Toggle("Haptic feedback", isOn: $settings.values.haptics)
+                    Picker("Default mode", selection: $settings.values.mode) { ForEach(PhotographyMode.allCases) { Text(LocalizedStringKey($0.title)).tag($0) } }
+                    Picker("Composition", selection: $settings.values.composition) { ForEach(CompositionStyle.allCases) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) } }
                 }
                 Section("Capture readiness") {
-                    valueSlider("Quality threshold", value: $model.settings.values.capturePolicy.threshold, range: 65...98, format: "%.0f / 100")
-                    valueSlider("Stability window", value: $model.settings.values.capturePolicy.stableDuration, range: 0.3...3, format: "%.1f s")
-                    valueSlider("Countdown", value: $model.settings.values.capturePolicy.countdown, range: 1...10, format: "%.0f s")
-                    valueSlider("Cooldown", value: $model.settings.values.capturePolicy.cooldown, range: 1...10, format: "%.0f s")
+                    valueSlider("Quality threshold", value: $settings.values.capturePolicy.threshold, range: 65...98, format: "%.0f / 100")
+                    valueSlider("Stability window", value: $settings.values.capturePolicy.stableDuration, range: 0.3...3, format: "%.1f s")
+                    valueSlider("Countdown", value: $settings.values.capturePolicy.countdown, range: 1...10, format: "%.0f s")
+                    valueSlider("Cooldown", value: $settings.values.capturePolicy.cooldown, range: 1...10, format: "%.0f s")
                     Text("Auto capture is enabled explicitly in the viewfinder and resets when the camera is hidden. Manual capture always remains available.").font(.caption).foregroundStyle(.secondary)
                 }
                 Section("Voice guidance") {
-                    Toggle("Speak guidance", isOn: $model.settings.values.voice)
-                    Picker("Language", selection: $model.settings.values.language) { Text("English").tag("en"); Text("తెలుగు").tag("te") }
+                    Toggle("Speak guidance", isOn: $settings.values.voice)
+                    Picker("Language", selection: $settings.values.language) { Text("English").tag("en"); Text("తెలుగు").tag("te") }
                     if model.settings.values.language == "te" && !model.voice.teluguAvailable { Text("A Telugu system voice is not installed. Visual Telugu guidance remains available; install a voice in iOS Accessibility settings where supported.").font(.caption).foregroundStyle(Color.lpAmber) }
-                    valueSlider("Speaking rate", value: $model.settings.values.speakingRate, range: 0.3...0.6, format: "%.2f")
-                    valueSlider("Minimum guidance interval", value: $model.settings.values.guidanceInterval, range: 2...15, format: "%.0f s")
+                    valueSlider("Speaking rate", value: $settings.values.speakingRate, range: 0.3...0.6, format: "%.2f")
+                    valueSlider("Minimum guidance interval", value: $settings.values.guidanceInterval, range: 2...15, format: "%.0f s")
                 }
                 Section("Capture quality") {
-                    Picker("File format", selection: $model.settings.values.format) { ForEach(model.capabilities.formats) { Text($0.rawValue.uppercased()).tag($0) } }
-                    Toggle("Maximum native resolution in good light", isOn: $model.settings.values.maximumResolution)
+                    Picker("File format", selection: $settings.values.format) { ForEach(model.capabilities.formats) { Text($0.rawValue.uppercased()).tag($0) } }
+                    Toggle("Maximum native resolution in good light", isOn: $settings.values.maximumResolution)
                     Text("Available formats depend on the active lens. Dim light and subject motion favor a suitable smaller native output. RAW includes a separate processed photograph.").font(.caption).foregroundStyle(.secondary)
-                    Toggle("Enhance automatically", isOn: $model.settings.values.autoEnhance)
-                    Picker("Default style", selection: $model.settings.values.profile) { ForEach(EnhancementProfile.allCases) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) } }
-                    valueSlider("Enhancement strength", value: $model.settings.values.strength, range: 0...1, format: "%.2f")
-                    Toggle("Save original by default", isOn: $model.settings.values.saveOriginal)
-                    Toggle("Save enhanced by default", isOn: $model.settings.values.saveEnhanced)
+                    Toggle("Enhance automatically", isOn: $settings.values.autoEnhance)
+                    Picker("Default style", selection: $settings.values.profile) { ForEach(EnhancementProfile.allCases) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) } }
+                    valueSlider("Enhancement strength", value: $settings.values.strength, range: 0...1, format: "%.2f")
+                    Toggle("Save original by default", isOn: $settings.values.saveOriginal)
+                    Toggle("Save enhanced by default", isOn: $settings.values.saveEnhanced)
                 }
                 Section("On this iPhone") {
                     NavigationLink("Personalization") { PersonalizationScreen(model: model) }
                     NavigationLink("Privacy and storage") { PrivacyScreen(model: model) }
-                    Toggle("On-device creative pose suggestions", isOn: $model.settings.values.localCreativeAI).disabled(!LocalCreativeAssistant.available)
+                    Toggle("On-device creative pose suggestions", isOn: $settings.values.localCreativeAI).disabled(!LocalCreativeAssistant.available)
                     Text(LocalCreativeAssistant.available ? "Apple's on-device language model is available. It can suggest pose wording; camera decisions stay deterministic." : "Creative variations need an available on-device Apple Intelligence model. All photography tools work without it.").font(.caption).foregroundStyle(.secondary)
                     #if DEBUG
                     NavigationLink("Camera diagnostics") { DiagnosticsScreen(model: model) }
@@ -62,9 +63,10 @@ struct PersonalizationScreen: View {
     @Bindable var model: CameraViewModel
     @State private var confirmReset = false
     var body: some View {
+        @Bindable var settings = model.settings
         Form {
             Section {
-                Toggle("Learn from my saved photographs", isOn: $model.settings.values.personalization)
+                Toggle("Learn from my saved photographs", isOn: $settings.values.personalization)
                 Text("Lightweight statistics remember styles and adjustments you choose. No face recognition or identity history is stored.").font(.caption).foregroundStyle(.secondary)
                 if let style = model.preferences.favorite(prefix: "style:") { LabeledContent("Most saved style", value: String(style.dropFirst(6)).capitalized) }
                 Button("Use learned style and strength") {
@@ -90,6 +92,7 @@ struct PrivacyScreen: View {
     @State private var deleting = false
     @State private var message: String?
     var body: some View {
+        @Bindable var settings = model.settings
         Form {
             Section("Private by design") {
                 Label("Analysis runs on this iPhone", systemImage: "iphone")
@@ -99,7 +102,7 @@ struct PrivacyScreen: View {
             }
             Section("Local storage") {
                 LabeledContent("Local captures", value: "\(model.records.count)")
-                Picker("Clean exported captures after", selection: $model.settings.values.retentionDays) { Text("Keep until deleted").tag(0); Text("1 day").tag(1); Text("7 days").tag(7); Text("30 days").tag(30) }
+                Picker("Clean exported captures after", selection: $settings.values.retentionDays) { Text("Keep until deleted").tag(0); Text("1 day").tag(1); Text("7 days").tag(7); Text("30 days").tag(30) }
                 Text("Automatic cleanup removes only already-exported local captures. Unsaved originals stay until you explicitly delete them. Removing local history never deletes anything from Photos.").font(.caption).foregroundStyle(.secondary)
                 Button("Delete local photography history", role: .destructive) { confirmDelete = true }.disabled(deleting)
                 if deleting { ProgressView() }

@@ -5,15 +5,16 @@ struct PhotographyToolsScreen: View {
     @Bindable var model: CameraViewModel
     @Environment(\.dismiss) private var dismiss
     var body: some View {
+        @Bindable var settings = model.settings
         NavigationStack {
             List {
                 Section("Understand your frame") {
                     NavigationLink { QualityPanel(model: model) } label: { Label("Live quality measurements", systemImage: "chart.bar.xaxis") }
                     NavigationLink { ManualCameraScreen(model: model) } label: { Label("Manual camera controls", systemImage: "dial.medium") }
-                    Picker("Photography mode", selection: $model.settings.values.mode) {
+                    Picker("Photography mode", selection: $settings.values.mode) {
                         ForEach(PhotographyMode.allCases) { Text(LocalizedStringKey($0.title)).tag($0) }
                     }
-                    Picker("Composition", selection: $model.settings.values.composition) {
+                    Picker("Composition", selection: $settings.values.composition) {
                         ForEach(CompositionStyle.allCases) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) }
                     }
                 }
@@ -34,7 +35,7 @@ struct PhotographyToolsScreen: View {
                     Toggle("Best shot selection", isOn: $model.bestShotMode)
                     Toggle("Registered low-light blend", isOn: $model.multiFrame)
                     Toggle("Exposure bracket", isOn: $model.bracket).disabled(!model.capabilities.bracketing)
-                    Picker("Sequence length", selection: $model.settings.values.sequenceLength) { Text("3 photos").tag(3); Text("5 photos").tag(5) }
+                    Picker("Sequence length", selection: $settings.values.sequenceLength) { Text("3 photos").tag(3); Text("5 photos").tag(5) }
                     Text("Sequences preserve every original. Blending rejects uncertain alignment or moving subjects. Bracketing is available only on compatible camera configurations.").font(.caption).foregroundStyle(.secondary)
                 }
                 Section {

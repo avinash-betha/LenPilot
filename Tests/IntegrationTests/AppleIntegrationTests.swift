@@ -1,10 +1,27 @@
 import XCTest
 import CoreImage
 import SwiftData
+import SwiftUI
 import PhotographyCore
 @testable import LensPilotAI
 
 final class AppleIntegrationTests: XCTestCase {
+    @MainActor func testDirectSettingsBindingsWriteAndPersist() throws {
+        let suiteName = "LensPilot.SettingsBindings." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let object = AppSettings(defaults: defaults)
+        @Bindable var settings = object
+        $settings.values.voice.wrappedValue = true
+        $settings.values.language.wrappedValue = "te"
+        $settings.values.capturePolicy.threshold.wrappedValue = 92
+        $settings.values.format.wrappedValue = .jpeg
+        let restored = AppSettings(defaults: defaults)
+        XCTAssertTrue(restored.values.voice)
+        XCTAssertEqual(restored.values.language, "te")
+        XCTAssertEqual(restored.values.capturePolicy.threshold, 92)
+        XCTAssertEqual(restored.values.format, .jpeg)
+    }
     func fixture(_ name: String) throws -> URL {
         try XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: "png"))
     }
