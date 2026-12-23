@@ -1,0 +1,5 @@
+# Build tooling only; the iPhone app has no third-party dependencies.
+Pillow>=11,<13
+tree-sitter>=0.25,<0.26
+tree-sitter-swift>=0.7,<0.8
+openstep-parser>=2,<3

@@ -1,0 +1,24 @@
+# LensPilot AI development
+
+Native iPhone-only, iOS 18+, SwiftUI / AVFoundation. The final offline architecture override takes precedence: no cloud inference, networking, accounts, API keys or paid dependencies. Do not substitute a web app.
+
+## Repository contracts
+- `Packages/PhotographyCore` owns portable, deterministic algorithms and tests.
+- `LensPilotAI` owns Apple-framework integrations and UI. Camera hardware mutations run on its serial queue; Vision and rendering never run on MainActor.
+- Never fabricate observations, distance, quality, model outputs or hardware capabilities. Missing metrics stay missing. Simulator fixtures are explicitly labeled.
+- Preserve original captures. Render derivatives from original plus adjustment parameters. Do not remove Photos assets.
+- Camera runs only in a visible, active scene. Automatic capture requires fresh, sufficiently confident measurements and a cancellable countdown.
+- No persistent biometric identifiers; subject IDs exist only within a live session.
+- Do not claim a build or hardware test passed without actual execution.
+
+## Commands
+- Windows: `python Tools/validate_project.py`; `python -m unittest discover -s Tools/tests -v`.
+- macOS: `swift test --package-path Packages/PhotographyCore`; `xcodebuild -project LensPilotAI.xcodeproj -scheme LensPilotAI -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`.
+- See Documentation/BuildStatus.md for actual validation and remaining work.
+
+No external models or third-party packages are required. Use public Apple APIs and capability checks. Keep Documentation/FeatureMatrix.md synchronized with real limitations.
+
+## Current handoff
+Native source/resources and the five-target Xcode project are generated. PhotographyCore actually compiled using Linux Swift 6.4.4 in WSL Ubuntu: 44 XCTest cases passed. Ten Python project contracts passed. Xcode/native integration/UI/hardware tests remain unrun. Detailed incomplete advanced scope is explicit in Documentation/FeatureMatrix.md; do not remove those limitations or market this as a completed production release.
+
+WSL compiler: `/home/avinash/.local/share/swiftly/toolchains/6.4.4/usr/bin/swift`; use `--scratch-path /home/avinash/.cache/lenspilot-build`. It is not on Windows PATH. Regenerate project source membership after additions with `python Tools/generate_project.py`.

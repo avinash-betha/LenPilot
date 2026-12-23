@@ -1,0 +1,14 @@
+.DS_Store
+.build/
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcresult/
+__pycache__/
+*.pyc
+*.ipa
+*.mobileprovision
+*.p12
+.swiftpm/
+Configuration/Local.xcconfig

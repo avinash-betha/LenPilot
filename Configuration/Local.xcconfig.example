@@ -1,0 +1,3 @@
+// Copy to Local.xcconfig and use your unique identifier and Apple development team.
+LENSPILOT_BUNDLE_PREFIX = com.yourname.lenspilot
+DEVELOPMENT_TEAM = YOURTEAMID

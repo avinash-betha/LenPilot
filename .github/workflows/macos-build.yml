@@ -1,0 +1,34 @@
+name: Native iOS validation
+on:
+  workflow_dispatch:
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Report actual tools
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Portable photography tests
+        run: swift test --package-path Packages/PhotographyCore
+      - name: Build app and both extensions
+        run: xcodebuild -project LensPilotAI.xcodeproj -scheme LensPilotAI -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Choose available iPhone simulator
+        run: |
+          xcrun simctl list devices available --json > /tmp/lenspilot-simulators.json
+          python3 - <<'PY'
+          import json, os
+          data = json.load(open('/tmp/lenspilot-simulators.json'))
+          choices = [d for runtime, devices in data['devices'].items() if 'iOS' in runtime for d in devices if 'iPhone' in d['name'] and d.get('isAvailable')]
+          if not choices: raise SystemExit('No iPhone simulator installed')
+          with open(os.environ['GITHUB_ENV'], 'a') as f: f.write('SIMULATOR_ID=' + choices[0]['udid'] + '\n')
+          PY
+      - name: Apple integration and UI tests
+        run: xcodebuild -project LensPilotAI.xcodeproj -scheme LensPilotAI -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -resultBundlePath LensPilotTests.xcresult CODE_SIGNING_ALLOWED=NO test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-test-results
+          path: LensPilotTests.xcresult

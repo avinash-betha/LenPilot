@@ -1,0 +1,1 @@
+run_id,commit,device,ios,xcode,scene,lighting,lens_fov,format,width,height,implementation,handheld,sharpness_mtf50,noise_sigma,highlight_fraction,shadow_detail,color_delta_e,motion_blur,focus_success,guidance_error_before,guidance_error_after,auto_capture_correct,processing_ms,battery_delta,thermal_state,human_preference,notes

@@ -1,0 +1,32 @@
+{
+  "license": "CC0-1.0; generated specifically for LensPilot",
+  "fixtures": [
+    {
+      "file": "portrait-geometry.png",
+      "purpose": "Synthetic viewfinder and geometry; native Vision person detection is not guaranteed",
+      "orientation": "upright",
+      "subjectBox": [
+        0.48,
+        0.29,
+        0.34,
+        0.69
+      ]
+    },
+    {
+      "file": "highlight-clipping.png",
+      "expectedHighlightFraction": 1
+    },
+    {
+      "file": "shadow-clipping.png",
+      "expectedShadowFraction": 1
+    },
+    {
+      "file": "flat-midgray.png",
+      "expectedSharpness": 0
+    },
+    {
+      "file": "sharp-checkerboard.png",
+      "expected": "Greater detail than flat-midgray"
+    }
+  ]
+}
