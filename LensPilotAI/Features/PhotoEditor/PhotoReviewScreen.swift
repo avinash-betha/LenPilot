@@ -59,12 +59,22 @@ struct PhotoReviewScreen: View {
                             valueSlider("Luminance sharpening", value: $adjustment.sharpness, range: 0...0.8, format: "%.2f")
                         }
                         DisclosureGroup("Framing and background") {
+                            Button("Suggest a subject-preserving crop") {
+                                Task {
+                                    do {
+                                        guard let crop = try await model.processing.suggestCrop(original:CapturePaths.original(record)) else { error = "A confident subject-preserving crop could not be found."; return }
+                                        adjustment.cropRegion = crop; adjustment.cropAspect = 0; adjustment.straighten = 0; adjustment.correctDocumentPerspective = false
+                                    } catch { self.error = error.localizedDescription }
+                                }
+                            }
+                            if adjustment.cropRegion != nil { Button("Remove suggested crop") { adjustment.cropRegion = nil } }
                             Toggle("Flatten a detected document", isOn: $adjustment.correctDocumentPerspective)
                             Picker("Center crop", selection: $adjustment.cropAspect) {
                                 Text("Original ratio").tag(0.0); Text("Square").tag(1.0); Text("4:5").tag(0.8); Text("3:4").tag(0.75); Text("16:9").tag(16.0/9)
                             }
                             valueSlider("Straighten", value: $adjustment.straighten, range: -0.2...0.2, format: "%.3f rad")
                             valueSlider("Person background blur", value: $adjustment.blur, range: 0...20, format: "%.1f")
+                            Toggle("Use embedded native depth when reliable", isOn:$adjustment.useNativeDepth)
                             Text("Blur needs a reliable person mask. Crop and straighten intentionally change output dimensions. Other adjustments keep native resolution.").font(.caption2).foregroundStyle(.secondary)
                         }
                         Button("Reset adjustments") { adjustment = PhotoAdjustment(); adjustment.strength = 0 }

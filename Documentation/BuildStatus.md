@@ -1,40 +1,41 @@
 # Build and test report
 
-The initially empty workspace is on Windows with PowerShell, Python 3.12.10 and Git. No Windows Swift compiler, Xcode, Apple SDK, Simulator or attached iPhone was available. An existing Ubuntu 24.04 WSL distribution was subsequently found. The official Swiftly installer downloaded and signature-verified **Linux Swift 6.4.4**, enabling actual portable Swift compilation and XCTest execution. No cloud compute was purchased or CI started.
+## Windows completion
 
-Compiler: `/home/avinash/.local/share/swiftly/toolchains/6.4.4/usr/bin/swift` inside Ubuntu. Scratch directory: `/home/avinash/.cache/lenspilot-build`. Swiftly bootstrap/configuration was temporary; invoke the compiler directly at that path. No shell profile was changed. Build tools are outside the shipped app/repository.
+The remaining source-level modules from the first handoff now have implementation paths, controls and capability fallbacks. See [WindowsCompletion.md](WindowsCompletion.md), [FeatureMatrix.md](FeatureMatrix.md) and the exact [Mac installation guide](MacInstall.md).
 
-| Executed check | Result | Scope |
-|---|---|---|
-| Linux Swift 6.4.4 `swift test` | **44 tests passed, 0 failures** | PhotographyCore actually compiled: geometry, metrics, guidance, capture freshness/cancellation/cooldown, group readiness, ranking, references, tracks, angles, preferences and validation |
-| Portable debug measurement performance | Passed XCTest measure | About 5 ms per synthetic 160×160 image in this Linux run; **not an iPhone benchmark** |
-| Python unittest project contracts | **10 tests passed** | Target/source/intent membership, embedding, manifests, permissions, pixels, annotations and opaque 1024 icon |
-| Project validation | Passed at implementation checkpoint | tree-sitter Swift syntax, OpenStep Xcode objects/references, plists, resources, scheme and offline boundaries |
-| Swift frontend parse of native sources | Passed, 35 native/extension/test files | Actual Swift parser accepted syntax without loading/type-checking the Apple SDK |
-| Xcode / iOS app and extension compilation | **Not run — blocked by environment** | Windows/Linux cannot run Apple's iOS SDK build |
-| Apple integration/UI tests | **Not run — blocked by environment** | Seven integration/performance tests and five UI tests authored |
-| Physical camera/quality/latency/battery | **Not run — blocked by environment** | Every hardware-dependent feature remains unverified |
-| GitHub Actions | **Not run** | Manual-only workflow supplied; no upload or dispatch |
+| Check | Actual outcome |
+|---|---|
+| Portable PhotographyCore | Compiled with Linux Swift 6.4.4 in existing WSL Ubuntu; **59 XCTest cases passed, zero failures**, including line detection, expression gates, spatial camera-basis geometry, exposure normalization, crop preservation and backward-compatible edits |
+| Project contracts | **10 Python tests passed**: target/intent/source membership, extension embedding, permissions/manifests, fixture pixels and icon |
+| Swift syntax | **38 native/extension/test files** parsed by the real Swift frontend; **52 total Swift files** parsed by tree-sitter |
+| Mac build script | Bash syntax check passed; actual macOS execution remains pending |
+| Project/resources | Five targets and 175 Xcode objects parsed; references, resources, plist/JSON, localization and offline boundaries checked |
+| Native tests | Nine Apple integration/performance tests and five UI tests authored; **not executed** |
+| Xcode Debug/Release | **Not executed: no Apple SDK or macOS on this host** |
+| iPhone camera, Vision/Core Image/ARKit, image quality, latency and battery | **Not verified: physical device required** |
+| GitHub Actions | Manual-only workflow supplied; no automatic dispatch or paid compute enabled |
 
-The project has five targets: LensPilotAI, LensPilotCapture (ExtensionKit), LensPilotControl (WidgetKit), LensPilotTests and LensPilotUITests. The local package is shared by the app and secure camera. Structural/syntax checks do not establish Apple SDK type correctness or UI/hardware behavior.
+Source completion does not establish Apple SDK type correctness, native filter output correctness or device accuracy. Expressions, semantic geometry, spatial tracking, depth and multi-frame enhancement require annotated device evaluation and threshold tuning. No default-Camera superiority, proprietary Night Mode parity or guaranteed professional result is claimed.
 
-Reproduce the actual portable run from Windows:
+## Reproduce portable checks
+
+The official Swiftly installer downloaded and signature-verified Linux Swift 6.4.4 in the existing Ubuntu distro. It did not modify shell profiles. The compiler is outside the app/repository:
 
 ```powershell
-wsl.exe -d Ubuntu -- bash -lc '/home/avinash/.local/share/swiftly/toolchains/6.4.4/usr/bin/swift test --package-path /mnt/c/Projects/ai_photographer/Packages/PhotographyCore --scratch-path /home/avinash/.cache/lenspilot-build'
+wsl.exe -d Ubuntu -- /home/avinash/.local/share/swiftly/toolchains/6.4.4/usr/bin/swift test --package-path /mnt/c/Projects/ai_photographer/Packages/PhotographyCore --scratch-path /home/avinash/.cache/lenspilot-build
 python Tools/validate_project.py
 python -m unittest discover -s Tools/tests -v
 ```
 
-Use README.md for macOS native commands. Python generators are not required to open the already generated project. The final raw portable test output is saved in `Documentation/PortableTestResults.txt`; the Swift process exited successfully (0).
+Raw portable results are in PortableTestResults.txt. The Linux measurement test is a desktop microbenchmark, not an iPhone latency claim. Python dev dependencies and the Linux toolchain are not embedded in iOS.
 
-## Remaining release gates
+## Remaining verification gates
 
-1. Build with actual Xcode/iOS SDK, correct SDK/type/concurrency diagnostics, run native integration/UI suites and build Debug/Release.
-2. Verify all lens/format/flash/RAW/depth/bracket combinations, orientation/mirroring/focus transforms, events, recovery and Lock Screen handoff on iPhone.
-3. Calibrate readiness/motion/quality and guidance signs using labeled real-device captures. Measure false palm triggers and premature captures.
-4. Profile high-resolution memory/thermal behavior, blend/mask/color quality, preview latency and battery. Adjust budgets based on measurements.
-5. Finish advanced scope explicitly listed in FeatureMatrix.md: richer semantic composition/background inference, reliable smile/group expressions, calibrated live depth/spatial relocation, richer reference features, production-grade HDR/low-light fusion, broader generative plans and complete secondary localization/accessibility audit. These are not falsely represented as complete equivalents.
-6. Complete ProfessionalBenchmark.md before claiming better quality than Camera, and review privacy requirements against the actual release binary.
+1. On a compatible Mac, run `bash Tools/mac_build.sh --test`; resolve actual Apple SDK/compiler diagnostics and native test failures, then build Release.
+2. Sign the app and both extensions with one Apple team, install on iPhone and follow DeviceTesting.md.
+3. Check exclusive AVFoundation/ARKit ownership, every lens/format, physical guidance direction, focus/mirroring, interruptions, Lock Screen handoff and cancellation.
+4. Calibrate expression/gesture/guidance accuracy, depth masks and exposure fusion with real fixtures. Measure high-resolution memory, thermal load, preview FPS and battery.
+5. Perform language/accessibility and release privacy-manifest review, then complete ProfessionalBenchmark.md before making quality comparisons.
 
-This is a substantial native source implementation with a verified portable core. It is not marked a fully hardware-validated production release. No fake model outputs, cloud AI, API credentials or preview screenshots are used as final photographs.
+The app contains no external AI client, required key, server, account, tracking SDK, user-photo upload or screenshot-based final capture. Original files remain independent of edits. Publishing this source does not certify a production release.

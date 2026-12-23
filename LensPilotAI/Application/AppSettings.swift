@@ -33,7 +33,7 @@ struct SettingsValues: Codable, Sendable {
     private let defaults: UserDefaults
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        values = defaults.data(forKey: "settings.v1").flatMap { try? JSONDecoder().decode(SettingsValues.self, from: $0) } ?? SettingsValues()
+        values = defaults.data(forKey: "settings.v1").flatMap { try? decodePreservingDefaults(SettingsValues.self,data:$0,defaults:SettingsValues()) } ?? SettingsValues()
         // Automatic capture requires a new explicit opt-in for every launch.
         values.autoCapture = false
     }

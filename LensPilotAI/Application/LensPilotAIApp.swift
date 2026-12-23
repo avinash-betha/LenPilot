@@ -40,6 +40,7 @@ struct ApplicationRoot: View {
             else { OnboardingScreen(model: model) }
         }
         .preferredColorScheme(.dark)
+        .environment(\.locale,Locale(identifier:model.settings.values.language))
         .task {
             for await update in LockedCameraCaptureManager.shared.sessionContentUpdates {
                 if Task.isCancelled { break }

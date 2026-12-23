@@ -25,7 +25,7 @@ import PhotographyCore
     }
     var score: PhotoQualityScore? { scoreData.flatMap { try? JSONDecoder().decode(PhotoQualityScore.self, from: $0) } }
     var adjustment: PhotoAdjustment {
-        get { adjustmentData.flatMap { try? JSONDecoder().decode(PhotoAdjustment.self, from: $0) } ?? PhotoAdjustment() }
+        get { adjustmentData.flatMap { try? decodePreservingDefaults(PhotoAdjustment.self,data:$0,defaults:PhotoAdjustment()) }?.validated() ?? PhotoAdjustment() }
         set { adjustmentData = try? JSONEncoder().encode(newValue.validated()) }
     }
 }
@@ -36,6 +36,7 @@ import PhotographyCore
     init(key: String = "photography", data: Data) { self.key = key; self.data = data }
 }
 @Model final class ShootRecord {
+    var ended: Bool = false
     @Attribute(.unique) var id: UUID
     var created: Date
     var theme: String
@@ -103,7 +104,11 @@ actor CaptureFileStore {
                 try data.write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen]); brackets.append(url)
             }
             return StagedCapture(id: id, original: original, fileExtension: payload.processedExtension, raw: payload.raw != nil, brackets: brackets)
-        } catch { try? FileManager.default.removeItem(at: directory); throw error }
+        } catch {
+            let original = directory.appendingPathComponent("original." + payload.processedExtension)
+            if !FileManager.default.fileExists(atPath:original.path) { try? FileManager.default.removeItem(at:directory) }
+            throw error
+        }
     }
     func remove(_ id: UUID) throws {
         let directory = CapturePaths.directory(id).standardizedFileURL

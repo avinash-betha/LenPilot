@@ -47,6 +47,7 @@ struct CaptureRequest: Sendable {
     var bracket = false
 }
 struct PhotoPayload: @unchecked Sendable {
+    var warning: String? = nil
     var processed: Data
     var processedExtension: String
     var raw: Data?

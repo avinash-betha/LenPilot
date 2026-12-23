@@ -61,3 +61,15 @@ No entries below have been verified on an iPhone. Record device, iOS build, Xcod
 - [ ] Memory/thermal adaptations reduce work without blocking preview; high-resolution rendering does not terminate the app.
 - [ ] Measure targets rather than assuming 30–60 FPS or <150 ms guidance from design intent.
 - [ ] Complete the controlled Camera comparison in ProfessionalBenchmark.md before claiming any quality improvement.
+
+## Additional source-completion tests
+
+- [ ] Smile vs neutral expression, blinks, occluded eyes, one unreliable person in a group, stale inference and cancellation: no premature capture.
+- [ ] Leading-line overlays, reflective-label hints and group-overlap corrections against annotated scenes; confirm abstention in unknown scenes.
+- [ ] Spatial scan starts only after AVFoundation stops; no photo shutter during AR ownership; resume full-resolution AV capture after AR pause.
+- [ ] LiDAR high-confidence depth vs measured distances, portrait/landscape maps, unsupported-depth fallback and foreground warnings.
+- [ ] 6DoF return direction in a valid AR coordinate frame, tracking loss and new-session invalidation; no persisted world maps.
+- [ ] Identical-reference feature distance, reference replacement/removal, and no persistent biometric data.
+- [ ] Weighted exposure fusion operand/brightness test, actual EXIF normalization, motion rejection and embedded-depth mask boundaries.
+- [ ] Subject-preserving crop retains all people and abstains for uncertain detections; original files remain intact.
+- [ ] Generated plans reject invalid modes/styles, duplicates and unsafe/unbounded text; deterministic fallback remains usable.

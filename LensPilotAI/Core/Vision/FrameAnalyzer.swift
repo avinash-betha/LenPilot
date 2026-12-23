@@ -21,6 +21,10 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     private var previousSubject: (UUID, Point, TimeInterval)?
     private var lastSubjectSpeed: Double?
     private let measurements = PixelMeasurements()
+    private let heavyMeasurements = PixelMeasurements()
+    private var referencePrint: FeaturePrintHandle?
+    private var spatialPose: SpatialPose?
+    private var spatialDepth: DepthMetrics?
     let motion = MotionService()
     var onFrame: (@Sendable (FrameAnalysis, Double, Int) -> Void)?
     private var dropped = 0
@@ -40,6 +44,8 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     func setCapturing(_ value: Bool) { lock.lock(); capturing = value; lock.unlock() }
     func setThumbnailsEnabled(_ value: Bool) { lock.lock(); thumbnailsEnabled = value; lock.unlock() }
     func setCaptureArmed(_ value: Bool) { lock.lock(); captureArmed = value; lock.unlock() }
+    func setReference(_ value: FeaturePrintHandle?) { lock.lock(); referencePrint = value; generation += 1; cache.featureDistance = nil; lock.unlock() }
+    func setSpatial(pose: SpatialPose?, depth: DepthMetrics?) { lock.lock(); spatialPose = pose; spatialDepth = depth; lock.unlock() }
     func setDevice(_ d: AVCaptureDevice) { lock.lock(); device = d; lock.unlock() }
     func reset() {
         lock.lock(); generation += 1; cache = VisionSnapshot(); lock.unlock()
@@ -58,6 +64,7 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
             lock.lock()
             let running = active, isCapturing = capturing, gen = generation, busy = heavyBusy
             let snapshot = cache, camera = device, pending = deliveryPending, armed = captureArmed
+            let reference = referencePrint, spatial = spatialPose, depth = spatialDepth
             lock.unlock()
             guard running, !isCapturing, !pending, onFrame != nil else { return }
             let thermal = ProcessInfo.processInfo.thermalState
@@ -76,6 +83,11 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
                     defer { self.lock.lock(); self.heavyBusy = false; self.lock.unlock() }
                     do {
                         var result = try VisionAnalysis.analyze(image, classify: classify, hands: !constrained)
+                        if classify {
+                            result.structure = self.heavyMeasurements.measure(image, subject: result.subjects.max { $0.region.area < $1.region.area }?.region, includeGeometry: true)?.structure
+                            result.structure?.reflectiveSurfaceConfidence = result.reflectiveSurfaceConfidence
+                            result.featureDistance = try reference?.distance(to: image)
+                        }
                         if self.trackingGeneration != gen {
                             self.trackingGeneration = gen; self.sequence = VNSequenceRequestHandler(); self.objectTrackers = []
                         }
@@ -100,7 +112,7 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
                         result.timestamp = now
                         self.lock.lock(); defer { self.lock.unlock() }
                         guard self.active, self.generation == gen else { return }
-                        if !classify { result.scene = self.cache.scene }
+                        if !classify { result.scene = self.cache.scene; result.structure = self.cache.structure; result.featureDistance = self.cache.featureDistance }
                         self.cache = result
                         self.latency = ProcessInfo.processInfo.systemUptime - start
                     } catch {
@@ -128,6 +140,8 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
                 gesture: fresh && snapshot.gesture, focusAdjusting: camera?.isAdjustingFocus ?? true,
                 width: CVPixelBufferGetWidth(pixel), height: CVPixelBufferGetHeight(pixel))
             frame.observationAge = max(0, now - snapshot.timestamp)
+            frame.structure = fresh ? snapshot.structure : nil; frame.featureDistance = snapshot.featureDistance
+            frame.spatial = spatial; frame.depth = depth
             lock.lock(); let wantsThumbnail = thumbnailsEnabled; lock.unlock()
             if wantsThumbnail && now - lastThumbnail >= 0.6 {
                 lastThumbnail = now

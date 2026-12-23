@@ -14,7 +14,9 @@ The repository contains the application, a portable photography package, a secur
 - Original-preserving local capture history; conservative registered frame blending; Core Image editing, optional RAW development, person-mask background blur, document perspective correction, crop and straighten. Before/after, zoom, full-resolution save/share and add-only PhotoKit access.
 - Local SwiftData preference statistics and privacy controls; English UI keys and primary Telugu guidance. Optional on-device Foundation Models pose wording, with deterministic templates on all supported devices.
 
-Some requested advanced interpretations remain limited heuristics or unimplemented; examples include semantic leading-line detection, confident smile recognition, calibrated live LiDAR geometry and six-degree-of-freedom angle relocation. They are listed explicitly in the feature matrix. No quality or performance advantage over Apple's Camera is claimed.
+The additional source modules now include bounded line/framing analysis, native smile/open-eye confirmation, feature-print matching, exclusive ARKit/LiDAR spatial scans, depth-assisted masks, weighted exposure fusion, subject-preserving crops and validated creative shot plans. These are confidence-gated implementations awaiting native/device accuracy tests, not universal scene understanding. No quality or performance advantage over Apple's Camera is claimed. See [Windows completion notes](Documentation/WindowsCompletion.md).
+
+For the exact clone, build, signing and installation sequence, use [MacInstall.md](Documentation/MacInstall.md). The repository is [avinash-betha/LenPilot](https://github.com/avinash-betha/LenPilot).
 
 ## Open and build on a Mac
 

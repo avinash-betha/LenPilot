@@ -2,6 +2,10 @@
 *.swift text eol=lf
 *.md text eol=lf
 *.py text eol=lf
+*.sh text eol=lf
+*.json text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
 *.yml text eol=lf
 *.pbxproj text eol=lf
 *.xcconfig text eol=lf

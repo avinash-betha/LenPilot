@@ -11,8 +11,13 @@ public enum PhotoQualityEngine {
             confidence: weightedConfidence * min(1, total / max(0.001, expectedWeight)), metrics: valid, blockers: blockers)
     }
 
-    public static func evaluate(_ frame: FrameAnalysis, style: CompositionStyle) -> PhotoQualityScore {
-        let c = CompositionAnalyzer.analyze(frame, style: style), m = frame.measurements
+    public static func evaluate(_ frame: FrameAnalysis, style: CompositionStyle, compositionTarget: Point? = nil) -> PhotoQualityScore {
+        var c = CompositionAnalyzer.analyze(frame, style: style)
+        let m = frame.measurements
+        if let target = compositionTarget, let subject = frame.primary {
+            c.target = target; c.offset = Point(x:subject.region.center.x-target.x,y:subject.region.center.y-target.y)
+            c.score = unit(1-subject.region.center.distance(to:target)/0.48)
+        }
         var metrics = [QualityMetric("Lighting", value: m.lighting.score, confidence: 0.85, weight: 0.2),
             QualityMetric("Focus", value: frame.focusAdjusting ? 0.2 : m.sharpness, confidence: 0.65, weight: 0.2)]
         var blockers: [String] = []
@@ -62,9 +67,15 @@ public struct PhotographyDecisionEngine: Sendable {
     public mutating func reset() { self = Self() }
 
     public mutating func decide(_ frame: FrameAnalysis, style: CompositionStyle,
-                                mirrored: Bool = false, pose: String? = nil) -> GuidanceRecommendation {
-        let now = frame.timestamp, c = CompositionAnalyzer.analyze(frame, style: style)
-        let quality = PhotoQualityEngine.evaluate(frame, style: style)
+                                mirrored: Bool = false, pose: String? = nil, reference: ReferencePhotoTemplate? = nil) -> GuidanceRecommendation {
+        let now = frame.timestamp
+        var c = CompositionAnalyzer.analyze(frame, style: style)
+        let target = reference.flatMap { ReferencePhotographyEngine.compatibleAspect($0,frame:frame) ? $0.subject?.center : nil }
+        if let target, let subject = frame.primary {
+            c.target = target; c.offset = Point(x:subject.region.center.x-target.x,y:subject.region.center.y-target.y)
+            c.score = unit(1-subject.region.center.distance(to:target)/0.48)
+        }
+        let quality = PhotoQualityEngine.evaluate(frame, style: style,compositionTarget:target)
         var candidates: [GuidanceRecommendation] = []
         func add(_ type: GuidanceType, _ priority: Int, _ confidence: Double, _ text: String, _ reason: String,
                  _ metric: String, _ direction: Point? = nil, _ magnitude: Double = 0) {
@@ -83,6 +94,10 @@ public struct PhotographyDecisionEngine: Sendable {
         else if l.mean < 0.15 { add(.light, 90, 0.8, "Find more light and hold steady", "Low light increases noise and blur risk.", "Lighting") }
         else if l.highlights > 0.12 { add(.light, 85, 0.85, "Reframe away from bright highlights", "Bright areas are losing detail.", "Lighting") }
         if c.criticalCrop { add(.backward, 85, c.confidence, "Step backward", "Leave space around the whole subject.", "Visibility") }
+        if let reference, ReferencePhotographyEngine.compatibleAspect(reference,frame:frame), let targetBox = reference.subject, let live = frame.primary {
+            if live.region.height < targetBox.height * 0.75 { add(.closer,68,live.confidence,"Step closer to match the reference framing","The subject is smaller than in the selected reference.","Reference") }
+            if live.region.height > targetBox.height * 1.25 { add(.backward,68,live.confidence,"Step backward to match the reference framing","The subject is larger than in the selected reference.","Reference") }
+        }
         if let angle = frame.horizon, abs(angle) > 0.035 {
             add(angle > 0 ? .counterclockwise : .clockwise, 75, 0.75, "Straighten the horizon",
                 "A detected horizontal line is tilted.", "Horizon", nil, abs(angle))
@@ -103,6 +118,15 @@ public struct PhotographyDecisionEngine: Sendable {
         if let edge = frame.measurements.backgroundEdges, edge > 0.32 {
             add(.background, 45, 0.6, "Try a simpler background", "Many visible edges surround the subject.", "Background")
         }
+        if let structure = frame.structure {
+            if let confidence = structure.reflectiveSurfaceConfidence, confidence > 0.7 { add(.background,45,confidence,"Check reflections behind the subject","The native scene classifier suggests a reflective surface; inspect the background before capture.","Background") }
+            if structure.intersectionRisk > 0.65 { add(.background, 70, structure.intersectionRisk, "Change your viewpoint to separate the subject from strong lines", "A strong vertical edge overlaps the subject region.", "Background") }
+            if style == .leadingLines, let point = structure.convergence, structure.convergenceConfidence > 0.6,
+               let subject = frame.primary, point.distance(to: subject.region.center) > 0.18 {
+                add(.background, 60, structure.convergenceConfidence, "Change viewpoint to bring the leading lines toward your subject", "Measured lines converge away from the subject; a simple pan cannot change their relative alignment.", "Composition")
+            }
+        }
+        if let correction = SceneGeometryAnalyzer.groupCorrection(frame.subjects) { add(.pose, 80, 0.75, correction, "Detected person boxes overlap or reach the frame edge.", "Visibility") }
         if let pose { add(.pose, 55, 0.75, pose, "Based on visible body landmarks.", "Pose") }
         if quality.ready { add(.ready, 10, quality.confidence, "Ready to capture", "Available measurements support a photograph.", "Quality") }
         else { add(.unknown, 0, 1, "Choose your frame", quality.blockers.first ?? "Keep adjusting your composition.", "Quality") }

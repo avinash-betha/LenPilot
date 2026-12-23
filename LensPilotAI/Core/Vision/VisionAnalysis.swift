@@ -9,6 +9,9 @@ struct VisionSnapshot {
     var horizon: Double?
     var gesture = false
     var timestamp: TimeInterval = 0
+    var structure: SceneStructureMetrics?
+    var featureDistance: Double?
+    var reflectiveSurfaceConfidence: Double?
 }
 
 enum VisionAnalysis {
@@ -30,6 +33,20 @@ enum VisionAnalysis {
         let bodyPoses = bodies.results ?? []
         let foundFaces = faces.results ?? []
         let faceScores = faceQuality.results ?? []
+        let detector = foundFaces.isEmpty ? nil : CIDetector(ofType: CIDetectorTypeFace, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+        let expressions = detector?.features(in: image, options: [CIDetectorImageOrientation: 1, CIDetectorSmile: true, CIDetectorEyeBlink: true]) as? [CIFaceFeature] ?? []
+        func expression(for face: VNFaceObservation) -> FaceExpression? {
+            guard face.confidence > 0.75, face.boundingBox.width * image.extent.width >= 80,
+                  let left = face.landmarks?.leftEye, let right = face.landmarks?.rightEye,
+                  left.pointCount >= 5, right.pointCount >= 5 else { return nil }
+            let match = expressions.first { feature in
+                let box = CGRect(x: feature.bounds.minX / image.extent.width, y: feature.bounds.minY / image.extent.height,
+                    width: feature.bounds.width / image.extent.width, height: feature.bounds.height / image.extent.height)
+                return region(box).overlap(region(face.boundingBox)) > 0.35
+            }
+            guard let match, match.hasLeftEyePosition, match.hasRightEyePosition, match.hasMouthPosition else { return nil }
+            return FaceExpression(smiling: match.hasSmile, eyesOpen: !match.leftEyeClosed && !match.rightEyeClosed, confidence: min(0.8,Double(face.confidence)))
+        }
         for human in people.results ?? [] where human.confidence >= 0.55 {
             let box = region(human.boundingBox)
             var subject = SubjectObservation(kind: .person, region: box, confidence: Double(human.confidence))
@@ -39,6 +56,7 @@ enum VisionAnalysis {
             }) { subject.landmarks = landmarks(pose) }
             if let face = foundFaces.first(where: { box.contains(region($0.boundingBox).center) }) {
                 subject.faceQuality = faceScores.first(where: { region($0.boundingBox).overlap(region(face.boundingBox)) > 0.4 })?.faceCaptureQuality.map(Double.init)
+                subject.expression = expression(for: face)
             }
             snapshot.subjects.append(subject)
         }
@@ -47,7 +65,8 @@ enum VisionAnalysis {
             let box = region(face.boundingBox)
             if !snapshot.subjects.contains(where: { $0.region.contains(box.center) }) {
                 let quality = faceScores.first(where: { region($0.boundingBox).overlap(box) > 0.4 })?.faceCaptureQuality.map(Double.init)
-                snapshot.subjects.append(SubjectObservation(kind: .face, region: box, confidence: Double(face.confidence), faceQuality: quality))
+                var subject = SubjectObservation(kind: .face, region: box, confidence: Double(face.confidence), faceQuality: quality)
+                subject.expression = expression(for: face); snapshot.subjects.append(subject)
             }
         }
         if classify {
@@ -58,6 +77,9 @@ enum VisionAnalysis {
                 snapshot.subjects = [SubjectObservation(kind: .salient, region: region(object.boundingBox), confidence: Double(object.confidence))]
             }
             snapshot.scene = classifyScene(classification.results ?? [], subjects: snapshot.subjects)
+            snapshot.reflectiveSurfaceConfidence = classification.results?.filter { item in
+                item.confidence > 0.7 && ["mirror", "reflection"].contains(where: { item.identifier.lowercased().contains($0) })
+            }.map { Double($0.confidence) }.max()
         }
         if let h = horizon.results?.first, h.confidence > 0.6 { snapshot.horizon = h.angle }
         snapshot.gesture = hands && (hand.results ?? []).contains(where: openPalm)

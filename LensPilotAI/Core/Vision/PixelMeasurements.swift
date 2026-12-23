@@ -9,7 +9,7 @@ final class PixelMeasurements: @unchecked Sendable {
         if let device = MTLCreateSystemDefaultDevice() { context = CIContext(mtlDevice: device, options: [.cacheIntermediates: false]) }
         else { context = CIContext(options: [.cacheIntermediates: false]) }
     }
-    func measure(_ image: CIImage, subject: Region?) -> ImageMeasurements? {
+    func measure(_ image: CIImage, subject: Region?, includeGeometry: Bool = false) -> ImageMeasurements? {
         guard image.extent.width > 0, image.extent.height > 0 else { return nil }
         let scale = 160 / max(image.extent.width, image.extent.height)
         let sample = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
@@ -36,7 +36,9 @@ final class PixelMeasurements: @unchecked Sendable {
         vDSP_meanv(luma, 1, &mean, vDSP_Length(luma.count))
         guard mean.isFinite else { return nil }
         let count = Double(width * height)
-        return ImageMathematics.measure(luma: luma, width: width, height: height, subject: subject,
+        var result = ImageMathematics.measure(luma: luma, width: width, height: height, subject: subject,
             rgb: [Double(red) / count, Double(green) / count, Double(blue) / count])
+        if includeGeometry { result?.structure = SceneGeometryAnalyzer.analyze(luma: luma, width: width, height: height, subject: subject) }
+        return result
     }
 }

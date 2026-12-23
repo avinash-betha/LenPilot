@@ -12,6 +12,12 @@ import PhotographyCore
     let voice = VoiceGuidanceService()
     let context: ModelContext
     private(set) var camera: CameraService
+    let spatial: SpatialScanService
+    var spatialMode = false
+    private var pendingSpatialScan = false
+    var captureTrigger: CaptureTrigger = .quality
+    private var expressionConfirmation = ExpressionConfirmation()
+    private var expressionsReady = false
     var capabilities = CameraCapabilities()
     var frame: FrameAnalysis?
     var quality: PhotoQualityScore?
@@ -85,8 +91,17 @@ import PhotographyCore
 
     init(context: ModelContext, settings: AppSettings) {
         self.context = context; self.settings = settings
+        spatial = SpatialScanService(frames: frames)
         camera = CameraService(frames: frames)
-        camera.onCapabilities = { [weak self] value in Task { @MainActor in self?.capabilities = value } }
+        spatial.onIssue = { [weak self] message in Task { @MainActor in self?.issue = message; await self?.stopSpatialScan() } }
+        camera.onCapabilities = { [weak self] value in Task { @MainActor in
+            guard let self else { return }
+            self.capabilities = value
+            if !value.formats.contains(self.settings.values.format) {
+                self.settings.values.format = value.formats.contains(.heif) ? .heif : .jpeg
+                self.statusMessage = "The previous format is unavailable on this lens. A supported processed format was selected."
+            }
+        } }
         camera.onIssue = { [weak self] message in Task { @MainActor in
             guard let self else { return }
             self.issue = message
@@ -102,7 +117,11 @@ import PhotographyCore
     deinit { timer?.cancel(); captureTask?.cancel(); referenceTask?.cancel(); manualCountdownTask?.cancel(); observers.forEach { NotificationCenter.default.removeObserver($0) } }
 
     func start() async {
-        guard visible, !active, !starting, settings.values.onboarded else { return }
+        while starting {
+            try? await Task.sleep(for:.milliseconds(20))
+            if !visible || Task.isCancelled { return }
+        }
+        guard visible, !active, !starting, !spatialMode, settings.values.onboarded else { return }
         starting = true; issue = nil; frame = nil; quality = nil
         let gen = generation
         defer { starting = false }
@@ -121,7 +140,8 @@ import PhotographyCore
         } catch { issue = error.localizedDescription; active = false }
     }
     func suspend() async {
-        generation += 1; active = false; visible = false
+        generation += 1; active = false; visible = false; torch = false
+        if spatialMode { spatial.stop(); spatialMode = false }
         cancelAutomatic(); captureTask?.cancel(); isSequenceCancelled = true
         timer?.cancel(); timer = nil; voice.stop()
         #if targetEnvironment(simulator)
@@ -130,7 +150,11 @@ import PhotographyCore
         await camera.stop()
         guidance = nil; decisions.reset(); frames.reset()
     }
-    func resume() async { visible = true; await start() }
+    func resume() async {
+        visible = true
+        if pendingSpatialScan { pendingSpatialScan = false; await startSpatialScan() }
+        else { await start() }
+    }
     func pauseForSheet() {
         visible = false; cancelAutomatic(); voice.stop(); scanning = false
         frames.setThumbnailsEnabled(false)
@@ -149,26 +173,32 @@ import PhotographyCore
     private func receive(_ input: FrameAnalysis, latency: Double, dropped: Int) {
         guard active, visible, !busy, manualCountdownTask == nil else { return }
         var f = input
+        spatial.subject(f.primary?.region)
         if settings.values.mode != .automatic { f.scene.mode = settings.values.mode }
         if lastFrameTime > 0, f.timestamp > lastFrameTime { analysisHz = 0.8 * analysisHz + 0.2 / (f.timestamp - lastFrameTime) }
         lastFrameTime = f.timestamp
         frame = f; self.latency = latency; droppedFrames = dropped
-        let raw = PhotoQualityEngine.evaluate(f, style: settings.values.composition)
+        let framingReference = [.combined,.composition,.framing].contains(referenceMode) ? reference : nil
+        let target = framingReference.flatMap { ReferencePhotographyEngine.compatibleAspect($0,frame:f) ? $0.subject?.center : nil }
+        var raw = PhotoQualityEngine.evaluate(f, style: settings.values.composition,compositionTarget:target)
+        if let framingReference, !ReferencePhotographyEngine.compatibleAspect(framingReference,frame:f) { raw.blockers.append("Reference aspect ratio differs; use matching framing or manual capture") }
         rawQuality = raw; quality = qualityFilter.update(raw, at: f.timestamp)
         suggestedLens = LensAdvisor.recommend(frame: f, capabilities: capabilities)
         if settings.values.assistance {
             let correction = poseEnabled ? PoseDirectorService.correction(subject: f.primary, template: poseTemplate) : nil
-            guidance = decisions.decide(f, style: settings.values.composition, mirrored: capabilities.front, pose: correction)
+            guidance = decisions.decide(f, style: settings.values.composition, mirrored: capabilities.front, pose: correction, reference:framingReference)
             if let guidance { voice.guidance(guidance, settings: settings.values) }
-            if !simulated { camera.adapt(frame: f) }
+            if !simulated && !spatialMode { camera.adapt(frame: f) }
         } else { guidance = nil; voice.stop() }
         if let reference { similarity = ReferencePhotographyEngine.similarity(reference, frame: f, mode: referenceMode) }
-        if scanning, let quality, let candidate = angleEngine.observe(frame: f, quality: quality) {
-            if let data = f.thumbnail, let image = UIImage(data: data) { angleThumbnails[candidate.id] = image }
+        if f.observationAge > 0.5 { expressionConfirmation = ExpressionConfirmation(); expressionsReady = captureTrigger == .quality }
+        else { expressionsReady = captureTrigger == .quality || expressionConfirmation.update(subjects:f.subjects,trigger:captureTrigger,now:f.timestamp) }
+        if scanning, let data = f.thumbnail, let quality, let candidate = angleEngine.observe(frame: f, quality: quality) {
+            if let image = UIImage(data:data) { angleThumbnails[candidate.id] = image }
             if angleEngine.candidates.count == 24 { angleThumbnails = angleThumbnails.filter { id, _ in angleEngine.candidates.contains { $0.id == id } } }
             statusMessage = "Sampled \(angleEngine.candidates.count) observed views · best \(Int(angleEngine.best?.quality ?? candidate.quality))"
         }
-        if solo, !gestureArmed, gesture.update(visible: f.gesture, at: f.timestamp) {
+        if solo, !gestureArmed, gesture.update(visible: f.gesture && f.observationAge <= 0.5, at: f.timestamp) {
             gestureArmed = true
             setAutomatic(true)
             statusMessage = "Open palm confirmed. Hold your pose for the readiness countdown."
@@ -184,7 +214,9 @@ import PhotographyCore
             autoWasEnabled = settings.values.autoCapture; capture.setEnabled(autoWasEnabled)
         }
         let now = ProcessInfo.processInfo.systemUptime
-        if capture.update(now: now, active: active && visible, frame: frame, score: rawQuality) { beginCapture(automatic: true) }
+        var readyScore = rawQuality
+        if captureTrigger != .quality && !expressionsReady { readyScore?.blockers.append("Waiting for a confirmed smile or open-eye group readiness") }
+        if capture.update(now: now, active: active && visible && !spatialMode, frame: frame, score: readyScore) { beginCapture(automatic: true) }
         captureState = capture.state
         countdown = capture.deadline.map { max(1, Int(ceil($0 - now))) }
         if let countdown, countdown != lastSpokenCountdown, settings.values.voice {
@@ -192,10 +224,11 @@ import PhotographyCore
         }
         lastSpokenCountdown = countdown
     }
-    func setAutomatic(_ enabled: Bool) { settings.values.autoCapture = enabled; autoWasEnabled = enabled; frames.setCaptureArmed(enabled); capture.setEnabled(enabled); captureState = capture.state; countdown = nil }
-    func cancelAutomatic() { settings.values.autoCapture = false; autoWasEnabled = false; frames.setCaptureArmed(false); manualCountdownTask?.cancel(); manualCountdownTask = nil; capture.cancel(); captureState = capture.state; countdown = nil; gestureArmed = false }
+    func setAutomatic(_ enabled: Bool) { settings.values.autoCapture = enabled; autoWasEnabled = enabled; expressionConfirmation = ExpressionConfirmation(); expressionsReady = false; frames.setCaptureArmed(enabled); capture.setEnabled(enabled); captureState = capture.state; countdown = nil }
+    func cancelAutomatic() { settings.values.autoCapture = false; autoWasEnabled = false; expressionConfirmation = ExpressionConfirmation(); expressionsReady = false; frames.setCaptureArmed(false); manualCountdownTask?.cancel(); manualCountdownTask = nil; capture.cancel(); captureState = capture.state; countdown = nil; gestureArmed = false }
     func cancelSequence() { isSequenceCancelled = true; cancelAutomatic(); captureTask?.cancel() }
     func manualCapture() {
+        guard !busy, !spatialMode else { return }
         guard manualCountdownTask == nil else { return }
         if manualTimerSeconds > 0 {
             cancelAutomatic()
@@ -270,6 +303,7 @@ import PhotographyCore
     }
     private func ingest(_ payload: PhotoPayload, mode: PhotographyMode) async throws -> CaptureRecord {
         let staged = try await files.stage(payload)
+        if let warning = payload.warning { statusMessage = warning }
         let score = try? await processing.score(url: staged.original, mode: mode, style: settings.values.composition)
         var adjustment = PhotoAdjustment(); adjustment.profile = settings.values.profile; adjustment.strength = settings.values.autoEnhance ? settings.values.strength : 0
         let record = CaptureRecord(id: staged.id, fileExtension: staged.fileExtension, hasRAW: staged.raw, score: score, adjustment: adjustment, sessionID: shootID)
@@ -364,12 +398,14 @@ import PhotographyCore
             do {
                 try data.write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen])
                 let template = try await self.processing.reference(url: url)
+                let printHandle = try? await self.processing.featurePrint(url: url)
                 guard !Task.isCancelled else { try? FileManager.default.removeItem(at: url); return }
                 let preview = url.deletingPathExtension().appendingPathExtension("jpg")
                 try await self.processing.thumbnail(original: url, output: preview, maximum: 1600)
                 try? FileManager.default.removeItem(at: url)
                 guard !Task.isCancelled else { try? FileManager.default.removeItem(at: preview); return }
                 self.removeReference(); self.referenceURL = preview; self.referenceImage = UIImage(contentsOfFile: preview.path); self.reference = template
+                self.frames.setReference(printHandle)
             } catch { self.issue = "The reference photograph could not be analyzed." }
         }
         await referenceTask?.value
@@ -377,9 +413,28 @@ import PhotographyCore
     func removeReference() {
         if let referenceURL { try? FileManager.default.removeItem(at: referenceURL) }
         reference = nil; referenceURL = nil; referenceImage = nil; similarity = nil
+        frames.setReference(nil)
     }
     func startAngleScan() { cancelAutomatic(); angleEngine.reset(); angleThumbnails = [:]; frames.setThumbnailsEnabled(true); scanning = true; returningToAngle = false }
     func finishAngleScan() { scanning = false; frames.setThumbnailsEnabled(false); returningToAngle = angleEngine.best != nil }
+    func startSpatialScan() async {
+        while starting {
+            try? await Task.sleep(for:.milliseconds(20))
+            if !visible || Task.isCancelled { return }
+        }
+        guard visible else { return }
+        guard !simulated, SpatialScanService.supported else { issue = "Spatial scanning requires a supported physical iPhone."; return }
+        generation += 1; spatialMode = true; cancelAutomatic(); await camera.stop()
+        visible = true; active = true; startAngleScan()
+        do { try spatial.start(); runTimer() } catch { issue = error.localizedDescription; await stopSpatialScan() }
+    }
+    func requestSpatialScan() { pendingSpatialScan = true; cameraLaunchID = UUID() }
+    func stopSpatialScan() async {
+        guard spatialMode else { return }
+        spatial.stop(); spatialMode = false; scanning = false; returningToAngle = false
+        active = false; frames.reset()
+        if visible { await start() }
+    }
     func toggleSolo() {
         solo.toggle(); cancelAutomatic(); gesture = GestureGate()
         if solo { settings.values.capturePolicy.countdown = 3; settings.values.voice = true; poseEnabled = true; poseTemplate = .tripod }
@@ -393,6 +448,16 @@ import PhotographyCore
         guard shootSteps.indices.contains(shootIndex) else { return }
         let step = shootSteps[shootIndex]
         chooseMode(step.mode); settings.values.composition = step.composition; poseTip = step.pose; poseEnabled = true
+    }
+    func createCreativeShoot(theme: PhotoshootTheme) async {
+        let plan = await LocalCreativeAssistant.plan(theme:theme,enabled:settings.values.localCreativeAI)
+        shootTheme = theme; shootID = UUID(); shootSteps = plan; shootIndex = 0; applyShootStep(); persistShoot(); cameraLaunchID = UUID()
+    }
+    func endShoot() {
+        do {
+            if let record = try context.fetch(FetchDescriptor<ShootRecord>()).first(where: { $0.id == shootID }) { record.ended = true; try context.save() }
+            shootSteps = []; shootID = nil; poseEnabled = false
+        } catch { issue = "Photoshoot progress could not be saved." }
     }
     private func completeShootStep() {
         guard shootSteps.indices.contains(shootIndex) else { return }
@@ -410,7 +475,7 @@ import PhotographyCore
     }
     private func restoreShoot() {
         guard let record = try? context.fetch(FetchDescriptor<ShootRecord>(sortBy: [SortDescriptor(\.created, order: .reverse)])).first,
-              let steps = try? JSONDecoder().decode([PhotoshootStep].self, from: record.stepsData), steps.contains(where: { !$0.completed }) else { return }
+              !record.ended, let steps = try? JSONDecoder().decode([PhotoshootStep].self, from: record.stepsData), steps.contains(where: { !$0.completed }) else { return }
         shootID = record.id; shootSteps = steps; shootIndex = steps.firstIndex(where: { !$0.completed }) ?? 0
         shootTheme = PhotoshootTheme(rawValue: record.theme) ?? .travel
     }

@@ -31,10 +31,15 @@ public enum PoseDirectorService {
 }
 
 public enum ReferencePhotographyEngine {
+    public static func compatibleAspect(_ reference: ReferencePhotoTemplate, frame: FrameAnalysis) -> Bool {
+        guard reference.aspect > 0,frame.width > 0,frame.height > 0 else { return false }
+        return abs(log(reference.aspect/(Double(frame.width)/Double(frame.height)))) < 0.12
+    }
     /// Missing features are omitted, not filled with invented matches.
     public static func similarity(_ ref: ReferencePhotoTemplate, frame: FrameAnalysis, mode: ReferenceMode) -> Double? {
         var terms: [(Double, Double)] = []
-        if let a = ref.subject, let b = frame.primary?.region {
+        if (mode == .composition || mode == .framing) && !compatibleAspect(ref,frame:frame) { return nil }
+        if compatibleAspect(ref,frame:frame), let a = ref.subject, let b = frame.primary?.region {
             if mode == .composition || mode == .combined { terms.append((unit(1 - a.center.distance(to: b.center) / 0.7), 0.35)) }
             if mode == .framing || mode == .combined {
                 terms.append((unit(1 - abs(a.width - b.width) - abs(a.height - b.height)), 0.2))
@@ -59,6 +64,11 @@ public enum ReferencePhotographyEngine {
             terms.append((unit(1 - abs(ref.lighting - m.lighting.mean)), 0.1))
         }
         let total = terms.reduce(0) { $0 + $1.1 }
+        if mode == .visual { return frame.featureDistance.map { exp(-max(0,$0)) } }
+        if mode == .combined, let distance = frame.featureDistance {
+            let measured = terms.reduce(0) { $0 + $1.0 * $1.1 }
+            return (measured + exp(-max(0,distance)) * 0.15) / (total + 0.15)
+        }
         return total > 0 ? terms.reduce(0) { $0 + $1.0 * $1.1 } / total : nil
     }
 }
@@ -72,7 +82,8 @@ public struct AngleFinderEngine: Sendable {
         guard let motion = frame.stability, motion.score > 0.5, quality.confidence > 0.6,
               frame.timestamp - lastSample >= 0.6 else { return nil }
         lastSample = frame.timestamp
-        let c = AngleCandidate(yaw: motion.yaw, pitch: motion.pitch, quality: quality.value, timestamp: frame.timestamp)
+        var c = AngleCandidate(yaw: motion.yaw, pitch: motion.pitch, quality: quality.value, timestamp: frame.timestamp)
+        c.spatial = frame.spatial
         if candidates.count >= 24 { candidates.removeFirst() }
         candidates.append(c); return c
     }
@@ -99,7 +110,7 @@ public enum PhotoshootDirector {
         default: scene = .portrait
         }
         let human = scene.expectsPeople
-        return [
+        var steps = [
             PhotoshootStep(title: "Set the scene", instruction: "Make a wide frame with space for the surroundings.",
                 pose: human ? "Stand to one side and relax your shoulders." : "Keep the main subject away from the edges.", mode: scene, composition: .thirds),
             PhotoshootStep(title: "The signature", instruction: "Move closer for a clear, balanced view.",
@@ -113,6 +124,9 @@ public enum PhotoshootDirector {
             PhotoshootStep(title: "Your creative frame", instruction: "Use a doorway, branches or foreground to frame the subject.",
                 pose: human ? "Choose the pose you liked most." : "Keep the main detail clearly visible.", mode: scene, composition: .centered)
         ]
+        let instructions = ThemeShotGuidance.instructions(theme)
+        for index in steps.indices { steps[index].instruction = instructions[index] }
+        return steps
     }
 }
 

@@ -13,6 +13,24 @@ final class AppleIntegrationTests: XCTestCase {
         let m = try XCTUnwrap(PixelMeasurements().measure(image, subject: nil))
         XCTAssertGreaterThan(m.lighting.highlights, 0.99)
     }
+    func testNativeFeaturePrintDistanceOfSameImage() throws {
+        let image = try XCTUnwrap(CIImage(contentsOf:fixture("sharp-checkerboard")))
+        let handle = try XCTUnwrap(FeaturePrintHandle.make(image:image))
+        XCTAssertEqual(try XCTUnwrap(handle.distance(to:image)),0,accuracy:0.0001)
+    }
+    func testRegisteredFusionPreservesStaticImageBrightness() async throws {
+        let original = try fixture("sharp-checkerboard")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
+        defer { try? FileManager.default.removeItem(at:directory) }
+        let output = directory.appendingPathComponent("merged.jpg")
+        let accepted = try await ImageProcessingPipeline().merge(urls:[original,original,original],output:output,exposureBracket:false)
+        XCTAssertTrue(accepted)
+        let pixels = PixelMeasurements()
+        let before = try XCTUnwrap(pixels.measure(XCTUnwrap(CIImage(contentsOf:original)),subject:nil))
+        let after = try XCTUnwrap(pixels.measure(XCTUnwrap(CIImage(contentsOf:output)),subject:nil))
+        XCTAssertEqual(before.lighting.mean,after.lighting.mean,accuracy:0.08)
+    }
     func testSharpnessRelativeToUniformFixture() throws {
         let p = PixelMeasurements()
         let sharp = try XCTUnwrap(CIImage(contentsOf: fixture("sharp-checkerboard")))

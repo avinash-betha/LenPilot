@@ -22,7 +22,8 @@ struct CameraScreen: View {
                 Color.black.ignoresSafeArea()
                 if model.simulated {
                     Image("SimulatorScene").resizable().scaledToFill().frame(width: geometry.size.width, height: geometry.size.height).clipped()
-                } else { CameraPreview(model: model).ignoresSafeArea() }
+                } else if model.spatialMode { SpatialPreview(service: model.spatial).ignoresSafeArea() }
+                else { CameraPreview(model: model).ignoresSafeArea() }
                 if let image = model.referenceImage {
                     Image(uiImage: image).resizable().scaledToFill().frame(width: geometry.size.width, height: geometry.size.height)
                         .clipped().scaleEffect(x: model.capabilities.front ? -1 : 1, y: 1).opacity(model.referenceOpacity).allowsHitTesting(false)
@@ -63,7 +64,7 @@ struct CameraScreen: View {
             Button("Retry") { Task { await model.resume() } }
             Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
             Button("Dismiss", role: .cancel) { model.issue = nil }
-        } message: { Text(model.issue ?? "") }
+        } message: { Text(LocalizedStringKey(model.issue ?? "")) }
     }
     private func resume() { Task { if scenePhase == .active && panel == nil && model.review == nil && !model.showBestShots { await model.resume() } } }
     private var topBar: some View {
@@ -97,8 +98,19 @@ struct CameraScreen: View {
         if model.scanning {
             HStack { Label("Slowly explore the subject", systemImage: "viewfinder"); Spacer(); Button("Finish") { model.finishAngleScan() } }
                 .font(.caption).padding(12).background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 12))
-        } else if model.returningToAngle, let s = model.frame?.stability, let text = model.angleEngine.returnInstruction(yaw: s.yaw, pitch: s.pitch) {
-            HStack { Text(text); Button("Done") { model.returningToAngle = false } }.font(.caption).padding(12).background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 12))
+        } else if model.returningToAngle, let s = model.frame?.stability, let text = model.frame?.spatial.flatMap({ current in model.angleEngine.best?.spatial.flatMap { current.guidance(toward:$0) } }) ?? model.angleEngine.returnInstruction(yaw: s.yaw, pitch: s.pitch) {
+            VStack {
+                HStack { Text(text); Button("Done") { model.returningToAngle = false } }
+                if model.spatialMode { Button("Return to full-resolution photo mode") { Task { await model.stopSpatialScan() } } }
+                if let meters = model.frame?.depth?.subjectMeters { Text("Subject distance estimate: \(meters, specifier:"%.1f") m") }
+            }.font(.caption).padding(12).background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 12))
+        } else if model.spatialMode {
+            VStack {
+                Text("Spatial scan · full-resolution capture is paused")
+                if let meters = model.frame?.depth?.subjectMeters { Text("Subject distance estimate: \(meters,specifier:"%.1f") m") }
+                if let near = model.frame?.depth?.backgroundMeters, near < 0.5 { Text("A nearby surface is close to the camera. Check your surroundings.") }
+                Button("Return to full-resolution photo mode") { Task { await model.stopSpatialScan() } }
+            }.font(.caption).padding(12).background(.black.opacity(0.65),in:RoundedRectangle(cornerRadius:12))
         } else if model.solo {
             Text("SOLO · Hold an open palm for one second, then hold your pose.").font(.caption).padding(12).background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 12))
         } else if !model.shootSteps.isEmpty, model.shootSteps.indices.contains(model.shootIndex) {
@@ -129,7 +141,7 @@ struct CameraScreen: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.guidance.map { GuidanceLocalization.text($0.instruction, language: model.settings.values.language) } ?? "Find your photograph")
                     .font(.system(.subheadline, design: .rounded, weight: .medium))
-                Text(model.guidance?.reason ?? "A little direction. Your point of view.").font(.caption2).foregroundStyle(.white.opacity(0.65)).lineLimit(2)
+                Text(LocalizedStringKey(model.guidance?.reason ?? "A little direction. Your point of view.")).font(.caption2).foregroundStyle(.white.opacity(0.65)).lineLimit(2)
             }
             Spacer(minLength: 0)
             if model.guidance?.type == .ready { Image(systemName: "checkmark").accessibilityLabel("Ready") }
@@ -177,7 +189,7 @@ struct CameraScreen: View {
                         Circle().fill(model.busy ? Color.lpAmber : .white).frame(width: 67, height: 67)
                         if model.busy { ProgressView().tint(.black) }
                     }
-                }.disabled(!model.active || model.busy).accessibilityLabel("Take photograph").accessibilityIdentifier("shutter")
+                }.disabled(!model.active || model.busy || model.spatialMode).accessibilityLabel("Take photograph").accessibilityIdentifier("shutter")
                 Spacer()
                 icon("arrow.triangle.2.circlepath.camera", label: "Switch camera") { Task { await model.switchCamera() } }.disabled(model.busy)
             }

@@ -26,6 +26,10 @@ struct PhotographyToolsScreen: View {
                     if model.solo { Text("Hold an open palm for one second to arm capture. A visible countdown follows only when measurements are ready. Voice can be muted from the camera toolbar.").font(.caption).foregroundStyle(.secondary) }
                 }
                 Section("Capture a sequence") {
+                    Picker("Automatic capture trigger", selection: $model.captureTrigger) {
+                        Text("Measured quality").tag(CaptureTrigger.quality); Text("Smile and quality").tag(CaptureTrigger.smile); Text("Group eyes open and quality").tag(CaptureTrigger.groupReady)
+                    }
+                    Text("Expression triggers use native face detection with a continuous confirmation interval. Poor visibility keeps capture waiting; physical-device accuracy testing is still required.").font(.caption).foregroundStyle(.secondary)
                     Picker("Manual shutter timer", selection: $model.manualTimerSeconds) { Text("Off").tag(0); Text("3 seconds").tag(3); Text("5 seconds").tag(5); Text("10 seconds").tag(10) }
                     Toggle("Best shot selection", isOn: $model.bestShotMode)
                     Toggle("Registered low-light blend", isOn: $model.multiFrame)

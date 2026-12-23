@@ -12,7 +12,11 @@ struct AngleScreen: View {
                     Text("Find your strongest observed view").font(.title2)
                     Text("Move slowly around your subject. LensPilot samples measured composition, lighting and visibility. It can compare only the views you show it.")
                     Text("Orientation guidance cannot recover your physical position. Compare the framing when returning to an earlier view.").font(.caption).foregroundStyle(.secondary)
-                    Button("Start angle scan") { model.startAngleScan(); dismiss() }.buttonStyle(.borderedProminent).tint(.lpGreen).foregroundStyle(.black)
+                    Button("Start angle scan") { model.startAngleScan(); model.cameraLaunchID = UUID() }.buttonStyle(.borderedProminent).tint(.lpGreen).foregroundStyle(.black)
+                    if SpatialScanService.supported {
+                        Button("Start spatial and depth scan") { model.requestSpatialScan() }
+                        Text("Spatial scanning temporarily owns the rear camera. LiDAR distances appear only on supported hardware. Finish scanning and return to photo mode for full-resolution capture.").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 if let best = model.angleEngine.best {
                     Section("Observed candidates") {

@@ -19,11 +19,15 @@ struct ReferenceScreen: View {
                 }
                 if model.reference != nil {
                     Section("Overlay and matching") {
+                        if let reference = model.reference, let frame = model.frame, !ReferencePhotographyEngine.compatibleAspect(reference,frame:frame) {
+                            Text("The reference aspect ratio differs. Match its crop to the camera for reliable movement arrows; pose, color and visual comparisons can still help.").font(.caption).foregroundStyle(Color.lpAmber)
+                        }
                         Picker("Compare", selection: $model.referenceMode) { ForEach(ReferenceMode.allCases) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) } }
                         valueSlider("Overlay opacity", value: $model.referenceOpacity, range: 0...0.7, format: "%.2f")
                         Text("Dashed landmarks appear only when visible in the selected image. Similarity is a feature estimate across different scenes, not an exact reconstruction.").font(.caption).foregroundStyle(.secondary)
                         Button("Remove reference", role: .destructive) { model.removeReference() }
-                        Button("Use reference in camera") { dismiss() }
+                        if let distance = model.frame?.featureDistance { Text("Native visual feature distance: \(distance,specifier:"%.3f") · lower is closer").font(.caption) }
+                        Button("Use reference in camera") { model.cameraLaunchID = UUID() }
                     }
                 }
             }.navigationTitle("Reference photograph").toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

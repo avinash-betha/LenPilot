@@ -1,6 +1,14 @@
 import Foundation
 
 public enum PreviewGeometry {
+    public static func uprightFromSensor(_ p: Point, clockwiseDegrees: Int) -> Point {
+        switch ((clockwiseDegrees % 360) + 360) % 360 {
+        case 90: return Point(x: 1 - p.y, y: p.x)
+        case 180: return Point(x: 1 - p.x, y: 1 - p.y)
+        case 270: return Point(x: p.y, y: 1 - p.x)
+        default: return p
+        }
+    }
     /// Vision bottom-left coordinates -> upright image top-left coordinates.
     public static func fromVision(x: Double, y: Double, width: Double, height: Double) -> Region {
         Region(x: x, y: 1 - y - height, width: width, height: height)
@@ -43,6 +51,11 @@ public enum CompositionAnalyzer {
         let crop = box.x < 0.012 || box.x + box.width > 0.988 || box.y < 0.008 || box.y + box.height > 0.995
         var score = unit(1 - distance / 0.48 - (crop ? 0.18 : 0))
         if style == .symmetry, let symmetry = frame.measurements.symmetry { score = 0.6 * score + 0.4 * symmetry }
+        if style == .naturalFraming, let structure = frame.structure { score = 0.7 * score + 0.3 * structure.framingEvidence }
+        if style == .leadingLines, let structure = frame.structure, let point = structure.convergence, structure.convergenceConfidence > 0.55 {
+            return CompositionMetrics(score: unit(1 - point.distance(to: anchor) / 0.5), target: point, offset: nil,
+                confidence: min(subject.confidence,structure.convergenceConfidence), criticalCrop: crop, headroom: box.y)
+        }
         return CompositionMetrics(score: score, target: target, offset: offset, confidence: subject.confidence,
                                   criticalCrop: crop && frame.scene.mode == .fullBody,
                                   headroom: subject.kind == .face || subject.kind == .person ? box.y : nil)

@@ -41,7 +41,7 @@ public enum PhotographyMode: String, CaseIterable, Codable, Sendable, Identifiab
 }
 
 public enum CompositionStyle: String, CaseIterable, Codable, Sendable, Identifiable {
-    case thirds, golden, centered, symmetry, negativeSpace, diagonal
+    case thirds, golden, centered, symmetry, negativeSpace, diagonal, leadingLines, naturalFraming
     public var id: String { rawValue }
     public var targetPoints: [Point] {
         switch self {
@@ -62,6 +62,7 @@ public struct SubjectObservation: Codable, Sendable, Identifiable {
     public var confidence: Double
     public var faceQuality: Double?
     public var landmarks: [String: Point]
+    public var expression: FaceExpression?
     public init(id: UUID = UUID(), kind: SubjectKind, region: Region, confidence: Double,
                 faceQuality: Double? = nil, landmarks: [String: Point] = [:]) {
         self.id = id; self.kind = kind; self.region = region; self.confidence = unit(confidence)
@@ -106,6 +107,7 @@ public struct ImageMeasurements: Codable, Sendable {
     public var symmetry: Double? = nil
     public var visualBalance: Double? = nil
     public var edgeDistraction: Double? = nil
+    public var structure: SceneStructureMetrics? = nil
 }
 
 public struct StabilityMetrics: Codable, Sendable {
@@ -135,6 +137,10 @@ public struct FrameAnalysis: Codable, Sendable {
     public var width: Int; public var height: Int
     public var observationAge: Double = 0
     public var thumbnail: Data? = nil
+    public var structure: SceneStructureMetrics? = nil
+    public var depth: DepthMetrics? = nil
+    public var spatial: SpatialPose? = nil
+    public var featureDistance: Double? = nil
     public var primary: SubjectObservation? {
         if let selectedID { return subjects.first(where: { $0.id == selectedID }) }
         return subjects.max(by: {
@@ -154,7 +160,7 @@ public struct QualityMetric: Codable, Sendable, Identifiable {
     public var name: String; public var value: Double; public var confidence: Double; public var weight: Double
     public var id: String { name }
     public init(_ name: String, value: Double, confidence: Double, weight: Double) {
-        self.name = name; self.value = unit(value); self.confidence = unit(confidence); self.weight = max(0, weight)
+        self.name = name; self.value = unit(value); self.confidence = unit(confidence); self.weight = weight.isFinite ? max(0, weight) : 0
     }
 }
 public struct PhotoQualityScore: Codable, Sendable {
@@ -219,6 +225,8 @@ public struct PhotoAdjustment: Codable, Sendable, Equatable {
     public var blur: Double = 0
     public var correctDocumentPerspective: Bool = false
     public var developRAW: Bool = false
+    public var cropRegion: Region? = nil
+    public var useNativeDepth: Bool = true
     public init() {}
     public func validated() -> Self {
         var a = self
@@ -229,6 +237,10 @@ public struct PhotoAdjustment: Codable, Sendable, Equatable {
         a.sharpness = bounded(sharpness, 0...0.8); a.straighten = bounded(straighten, -0.2...0.2)
         a.cropAspect = cropAspect.isFinite && cropAspect >= 0.5 && cropAspect <= 2 ? cropAspect : 0
         a.blur = bounded(blur, 0...20)
+        if let r = cropRegion {
+            let safe = Region(x:r.x,y:r.y,width:r.width,height:r.height)
+            a.cropRegion = safe.area > 0.01 && safe.width > 0.02 && safe.height > 0.02 ? safe : nil
+        }
         return a
     }
 }
@@ -257,12 +269,13 @@ public struct ReferencePhotoTemplate: Codable, Sendable {
     }
 }
 public enum ReferenceMode: String, CaseIterable, Identifiable, Sendable {
-    case combined, composition, pose, framing, color
+    case combined, composition, pose, framing, color, visual
     public var id: String { rawValue }
 }
 public struct AngleCandidate: Codable, Sendable, Identifiable {
     public var id = UUID()
     public var yaw: Double; public var pitch: Double; public var quality: Double; public var timestamp: TimeInterval
+    public var spatial: SpatialPose? = nil
     public init(yaw: Double, pitch: Double, quality: Double, timestamp: TimeInterval) {
         self.yaw = yaw; self.pitch = pitch; self.quality = quality; self.timestamp = timestamp
     }

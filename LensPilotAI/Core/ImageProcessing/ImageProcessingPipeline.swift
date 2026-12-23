@@ -16,6 +16,15 @@ enum ProcessingError: LocalizedError {
 }
 
 actor ImageProcessingPipeline {
+    func suggestCrop(original: URL) throws -> Region? {
+        guard let image = CIImage(contentsOf:original,options:[.applyOrientationProperty:true]) else { throw ProcessingError.unreadable }
+        let observation = try VisionAnalysis.analyze(scaled(image,maximum:1200),hands:false)
+        return CropSuggestionEngine.suggest(subjects:observation.subjects)
+    }
+    func featurePrint(url: URL) throws -> FeaturePrintHandle? {
+        guard let image = CIImage(contentsOf:url,options:[.applyOrientationProperty:true]) else { throw ProcessingError.unreadable }
+        return try FeaturePrintHandle.make(image:scaled(image,maximum:1000))
+    }
     private let pixels = PixelMeasurements()
     private var context: CIContext { pixels.context }
     private let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
@@ -66,7 +75,7 @@ actor ImageProcessingPipeline {
         }
         let image = preview ? scaled(source, maximum: 1600) : source
         let a = adjustment.validated()
-        let filtered = try apply(image, adjustment: a)
+        let filtered = try apply(image, adjustment: a, original: original)
         try Task.checkCancellation()
         var properties = source.properties
         properties[kCGImagePropertyOrientation as String] = 1
@@ -76,7 +85,7 @@ actor ImageProcessingPipeline {
         properties.removeValue(forKey: kCGImagePropertyGPSDictionary as String)
         try encode(filtered, to: output, heif: heif, properties: properties)
     }
-    private func apply(_ source: CIImage, adjustment a: PhotoAdjustment) throws -> CIImage {
+    private func apply(_ source: CIImage, adjustment a: PhotoAdjustment, original: URL) throws -> CIImage {
         var image = source
         let extent = source.extent
         let s = a.strength
@@ -105,9 +114,12 @@ actor ImageProcessingPipeline {
             try VNImageRequestHandler(ciImage: scaled(source, maximum: 1600), orientation: .up, options: [:]).perform([segmentation])
             guard let buffer = segmentation.results?.first?.pixelBuffer else { throw CameraError.capture("No reliable person mask is available. Reduce background blur to zero.") }
             let small = CIImage(cvPixelBuffer: buffer)
-            let mask = small.transformed(by: CGAffineTransform(scaleX: extent.width / small.extent.width, y: extent.height / small.extent.height))
+            var mask = small.transformed(by: CGAffineTransform(scaleX: extent.width / small.extent.width, y: extent.height / small.extent.height))
                 .transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY))
                 .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: max(0.5, extent.width / 3000)])
+            if a.useNativeDepth, let native = try? NativeDepthMask.foreground(original:original,image:source) {
+                mask = mask.applyingFilter("CIMaximumCompositing",parameters:[kCIInputBackgroundImageKey:native]).cropped(to:extent)
+            }
             let blurred = image.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: a.blur * extent.width / 1500]).cropped(to: extent)
             image = image.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: blurred, kCIInputMaskImageKey: mask])
         }
@@ -129,6 +141,10 @@ actor ImageProcessingPipeline {
             let factor = 1 / (abs(cos(a.straighten)) + max(extent.width / extent.height, extent.height / extent.width) * abs(sin(a.straighten)))
             image = image.transformed(by: t).cropped(to: CGRect(x: center.x - extent.width * factor / 2, y: center.y - extent.height * factor / 2,
                 width: extent.width * factor, height: extent.height * factor))
+        }
+        if let crop = a.cropRegion {
+            let e = image.extent
+            image = image.cropped(to:CGRect(x:e.minX+crop.x*e.width,y:e.minY+(1-crop.y-crop.height)*e.height,width:crop.width*e.width,height:crop.height*e.height))
         }
         if a.cropAspect > 0 {
             let e = image.extent, target = CGFloat(a.cropAspect)
@@ -171,9 +187,18 @@ actor ImageProcessingPipeline {
     func merge(urls: [URL], output: URL, exposureBracket: Bool) throws -> Bool {
         guard urls.count >= 3, urls.count <= 5 else { return false }
         let center = urls.count / 2
-        guard let base = CIImage(contentsOf: urls[center], options: [.applyOrientationProperty: true]),
-              let baseMetric = pixels.measure(base, subject: nil) else { return false }
+        guard let base = CIImage(contentsOf: urls[center], options: [.applyOrientationProperty: true]) else { return false }
         var aligned: [CIImage] = []
+        var weightImages: [CIImage] = []
+        var sampleMeans: [Double] = [], relativeEV: [Double] = []
+        func exposure(_ image: CIImage) -> Double? {
+            guard let exif = image.properties[kCGImagePropertyExifDictionary as String] as? [String:Any],
+                  let duration = (exif[kCGImagePropertyExifExposureTime as String] as? NSNumber)?.doubleValue,
+                  let iso = (exif[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber])?.first?.doubleValue,
+                  duration > 0,iso > 0 else { return nil }
+            return duration*iso
+        }
+        let baseExposure = exposure(base)
         for url in urls {
             try Task.checkCancellation()
             guard let image = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]), image.extent == base.extent else { return false }
@@ -184,23 +209,37 @@ actor ImageProcessingPipeline {
             let transform = observation.alignmentTransform
             guard abs(transform.tx) < 8, abs(transform.ty) < 8 else { return false }
             let scale = base.extent.width / small.extent.width
-            var registered = image.transformed(by: CGAffineTransform(translationX: transform.tx * scale, y: transform.ty * scale)).cropped(to: base.extent)
-            if exposureBracket, let metric = pixels.measure(registered, subject: nil) {
-                let ev = log2(max(0.01, baseMetric.lighting.mean) / max(0.01, metric.lighting.mean))
-                registered = registered.applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: ev])
+            let registered = image.transformed(by: CGAffineTransform(translationX: transform.tx * scale, y: transform.ty * scale)).composited(over:base).cropped(to: base.extent)
+            var normalized = registered
+            sampleMeans.append(pixels.measure(registered,subject:nil)?.lighting.mean ?? 0)
+            var currentEV = 0.0
+            if exposureBracket {
+                guard let baseExposure, let actualExposure = exposure(image) else { return false }
+                let ev = bounded(log2(baseExposure/actualExposure),-4...4)
+                currentEV = -ev
+                normalized = registered.applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: ev])
             }
+            relativeEV.append(currentEV)
             // Compare normalized low-resolution images, not just global histograms, to reject ghosting.
-            let difference = registered.applyingFilter("CIDifferenceBlendMode", parameters: [kCIInputBackgroundImageKey: base])
+            let difference = normalized.applyingFilter("CIDifferenceBlendMode", parameters: [kCIInputBackgroundImageKey: base])
             guard let residual = pixels.measure(difference, subject: nil), residual.lighting.mean < 0.045 else { return false }
-            aligned.append(registered)
+            aligned.append(normalized)
+            let luma = registered.applyingFilter("CIColorMatrix",parameters:["inputRVector":CIVector(x:0.2126,y:0.7152,z:0.0722,w:0),"inputGVector":CIVector(x:0.2126,y:0.7152,z:0.0722,w:0),"inputBVector":CIVector(x:0.2126,y:0.7152,z:0.0722,w:0)])
+            let coefficients = CIVector(x:0,y:4,z:-4,w:0)
+            weightImages.append(luma.applyingFilter("CIColorPolynomial",parameters:["inputRedCoefficients":coefficients,"inputGreenCoefficients":coefficients,"inputBlueCoefficients":coefficients])
+                .applyingFilter("CIColorClamp",parameters:["inputMinComponents":CIVector(x:0.01,y:0.01,z:0.01,w:1),"inputMaxComponents":CIVector(x:1,y:1,z:1,w:1)]))
         }
-        guard let first = aligned.first else { return false }
-        var result = first
+        guard let first = aligned.first, let firstWeight = weightImages.first,
+              RadiometricBlend.combine(samples:sampleMeans,exposureEV:relativeEV) != nil else { return false }
+        var sum = first.applyingFilter("CIMultiplyBlendMode",parameters:[kCIInputBackgroundImageKey:firstWeight])
+        var weightSum = firstWeight
         for index in 1..<aligned.count {
-            let fraction = 1 / Double(index + 1)
-            let top = aligned[index].applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: fraction)])
-            result = top.composited(over: result)
+            let weighted = aligned[index].applyingFilter("CIMultiplyBlendMode",parameters:[kCIInputBackgroundImageKey:weightImages[index]])
+            sum = weighted.applyingFilter("CIAdditionCompositing",parameters:[kCIInputBackgroundImageKey:sum])
+            weightSum = weightImages[index].applyingFilter("CIAdditionCompositing",parameters:[kCIInputBackgroundImageKey:weightSum])
         }
+        let result = weightSum.applyingFilter("CIDivideBlendMode",parameters:[kCIInputBackgroundImageKey:sum])
+            .applyingFilter("CIHighlightShadowAdjust",parameters:["inputHighlightAmount":0.8,"inputShadowAmount":0.05])
         try encode(result.cropped(to: base.extent), to: output, heif: false, properties: base.properties)
         return true
     }

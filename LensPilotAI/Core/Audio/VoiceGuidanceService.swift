@@ -53,6 +53,7 @@ enum GuidanceLocalization {
     ]
     static func text(_ key: String, language: String) -> String {
         if language == "te", let text = telugu[key] { return text }
-        return NSLocalizedString(key, comment: "Photography guidance")
+        let bundle = Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
+        return NSLocalizedString(key,bundle:bundle,comment:"Photography guidance")
     }
 }

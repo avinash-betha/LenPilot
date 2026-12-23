@@ -1,105 +1,146 @@
-Test Suite 'All tests' started at 2026-12-23 21:59:41.681
-Test Suite 'Debug-linux-x86_64.xctest' started at 2026-12-23 21:59:41.688
-Test Suite 'PhotographyCoreTests' started at 2026-12-23 21:59:41.688
-Test Case 'PhotographyCoreTests.testAdjustmentAndPolicyValidation' started at 2026-12-23 21:59:41.688
-Test Case 'PhotographyCoreTests.testAdjustmentAndPolicyValidation' passed (0.002 seconds)
-Test Case 'PhotographyCoreTests.testAllThemesHaveDistinctShotObjectives' started at 2026-12-23 21:59:41.690
-Test Case 'PhotographyCoreTests.testAllThemesHaveDistinctShotObjectives' passed (0.102 seconds)
-Test Case 'PhotographyCoreTests.testAngleWrap' started at 2026-12-23 21:59:41.792
+Test Suite 'All tests' started at 2026-12-23 22:28:57.746
+Test Suite 'Debug-linux-x86_64.xctest' started at 2026-12-23 22:28:57.752
+Test Suite 'AdvancedFeaturesTests' started at 2026-12-23 22:28:57.752
+Test Case 'AdvancedFeaturesTests.testCreativeValidationRejectsDuplicateUnsafeAndUnknownPlans' started at 2026-12-23 22:28:57.752
+Test Case 'AdvancedFeaturesTests.testCreativeValidationRejectsDuplicateUnsafeAndUnknownPlans' passed (0.002 seconds)
+Test Case 'AdvancedFeaturesTests.testCropKeepsAllConfidentSubjectsAndAbstainsForUnknowns' started at 2026-12-23 22:28:57.754
+Test Case 'AdvancedFeaturesTests.testCropKeepsAllConfidentSubjectsAndAbstainsForUnknowns' passed (0.001 seconds)
+Test Case 'AdvancedFeaturesTests.testDepthCoordinateRotation' started at 2026-12-23 22:28:57.755
+Test Case 'AdvancedFeaturesTests.testDepthCoordinateRotation' passed (0.0 seconds)
+Test Case 'AdvancedFeaturesTests.testExposureNormalizationReconstructsKnownRadiance' started at 2026-12-23 22:28:57.755
+Test Case 'AdvancedFeaturesTests.testExposureNormalizationReconstructsKnownRadiance' passed (0.0 seconds)
+Test Case 'AdvancedFeaturesTests.testGroupOverlapNeedsCorrection' started at 2026-12-23 22:28:57.756
+Test Case 'AdvancedFeaturesTests.testGroupOverlapNeedsCorrection' passed (0.0 seconds)
+Test Case 'AdvancedFeaturesTests.testGroupRequiresEveryPersonsOpenEyes' started at 2026-12-23 22:28:57.756
+Test Case 'AdvancedFeaturesTests.testGroupRequiresEveryPersonsOpenEyes' passed (0.0 seconds)
+Test Case 'AdvancedFeaturesTests.testHoughFindsRealVerticalLine' started at 2026-12-23 22:28:57.757
+Test Case 'AdvancedFeaturesTests.testHoughFindsRealVerticalLine' passed (0.004 seconds)
+Test Case 'AdvancedFeaturesTests.testIncompatibleReferenceAspectAbstainsFromFramingScore' started at 2026-12-23 22:28:57.761
+Test Case 'AdvancedFeaturesTests.testIncompatibleReferenceAspectAbstainsFromFramingScore' passed (0.001 seconds)
+Test Case 'AdvancedFeaturesTests.testInvalidGeometryPixelsRejected' started at 2026-12-23 22:28:57.762
+Test Case 'AdvancedFeaturesTests.testInvalidGeometryPixelsRejected' passed (0.0 seconds)
+Test Case 'AdvancedFeaturesTests.testOlderEditsRetainValuesWhenNewFieldsAreAdded' started at 2026-12-23 22:28:57.762
+Test Case 'AdvancedFeaturesTests.testOlderEditsRetainValuesWhenNewFieldsAreAdded' passed (0.001 seconds)
+Test Case 'AdvancedFeaturesTests.testReferenceTargetOverridesOrdinaryComposition' started at 2026-12-23 22:28:57.764
+Test Case 'AdvancedFeaturesTests.testReferenceTargetOverridesOrdinaryComposition' passed (0.001 seconds)
+Test Case 'AdvancedFeaturesTests.testSmileRequiresContinuousConfirmationAndResetsOnBlink' started at 2026-12-23 22:28:57.765
+Test Case 'AdvancedFeaturesTests.testSmileRequiresContinuousConfirmationAndResetsOnBlink' passed (0.0 seconds)
+Test Case 'AdvancedFeaturesTests.testSpatialDirectionsRespectCameraBasis' started at 2026-12-23 22:28:57.765
+Test Case 'AdvancedFeaturesTests.testSpatialDirectionsRespectCameraBasis' passed (0.0 seconds)
+Test Case 'AdvancedFeaturesTests.testUniformImageDoesNotInventLines' started at 2026-12-23 22:28:57.765
+Test Case 'AdvancedFeaturesTests.testUniformImageDoesNotInventLines' passed (0.002 seconds)
+Test Case 'AdvancedFeaturesTests.testUnknownExpressionsCannotArmCapture' started at 2026-12-23 22:28:57.768
+Test Case 'AdvancedFeaturesTests.testUnknownExpressionsCannotArmCapture' passed (0.0 seconds)
+Test Suite 'AdvancedFeaturesTests' passed at 2026-12-23 22:28:57.768
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.015 (0.015) seconds
+Test Suite 'PhotographyCoreTests' started at 2026-12-23 22:28:57.768
+Test Case 'PhotographyCoreTests.testAdjustmentAndPolicyValidation' started at 2026-12-23 22:28:57.768
+Test Case 'PhotographyCoreTests.testAdjustmentAndPolicyValidation' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testAllThemesHaveDistinctShotObjectives' started at 2026-12-23 22:28:57.768
+Test Case 'PhotographyCoreTests.testAllThemesHaveDistinctShotObjectives' passed (0.001 seconds)
+Test Case 'PhotographyCoreTests.testAngleWrap' started at 2026-12-23 22:28:57.769
 Test Case 'PhotographyCoreTests.testAngleWrap' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testAnglesAreBoundedAndSampled' started at 2026-12-23 21:59:41.793
-Test Case 'PhotographyCoreTests.testAnglesAreBoundedAndSampled' passed (0.017 seconds)
-Test Case 'PhotographyCoreTests.testAspectFillRoundTripForBothMirrorsAndOrientations' started at 2026-12-23 21:59:41.810
-Test Case 'PhotographyCoreTests.testAspectFillRoundTripForBothMirrorsAndOrientations' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testAutoCountdownAndDuplicatePrevention' started at 2026-12-23 21:59:41.811
-Test Case 'PhotographyCoreTests.testAutoCountdownAndDuplicatePrevention' passed (0.002 seconds)
-Test Case 'PhotographyCoreTests.testBacklitMeasurement' started at 2026-12-23 21:59:41.813
-Test Case 'PhotographyCoreTests.testBacklitMeasurement' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testCameraPanDirectionMovesSubjectTowardTarget' started at 2026-12-23 21:59:41.813
+Test Case 'PhotographyCoreTests.testAnglesAreBoundedAndSampled' started at 2026-12-23 22:28:57.770
+Test Case 'PhotographyCoreTests.testAnglesAreBoundedAndSampled' passed (0.018 seconds)
+Test Case 'PhotographyCoreTests.testAspectFillRoundTripForBothMirrorsAndOrientations' started at 2026-12-23 22:28:57.787
+Test Case 'PhotographyCoreTests.testAspectFillRoundTripForBothMirrorsAndOrientations' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testAutoCountdownAndDuplicatePrevention' started at 2026-12-23 22:28:57.788
+Test Case 'PhotographyCoreTests.testAutoCountdownAndDuplicatePrevention' passed (0.001 seconds)
+Test Case 'PhotographyCoreTests.testBacklitMeasurement' started at 2026-12-23 22:28:57.789
+Test Case 'PhotographyCoreTests.testBacklitMeasurement' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testCameraPanDirectionMovesSubjectTowardTarget' started at 2026-12-23 22:28:57.790
 Test Case 'PhotographyCoreTests.testCameraPanDirectionMovesSubjectTowardTarget' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testCancellationAndCooldown' started at 2026-12-23 21:59:41.814
-Test Case 'PhotographyCoreTests.testCancellationAndCooldown' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testCenterComposition' started at 2026-12-23 21:59:41.815
-Test Case 'PhotographyCoreTests.testCenterComposition' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testClipping' started at 2026-12-23 21:59:41.815
+Test Case 'PhotographyCoreTests.testCancellationAndCooldown' started at 2026-12-23 22:28:57.790
+Test Case 'PhotographyCoreTests.testCancellationAndCooldown' passed (0.001 seconds)
+Test Case 'PhotographyCoreTests.testCenterComposition' started at 2026-12-23 22:28:57.791
+Test Case 'PhotographyCoreTests.testCenterComposition' passed (0.001 seconds)
+Test Case 'PhotographyCoreTests.testClipping' started at 2026-12-23 22:28:57.792
 Test Case 'PhotographyCoreTests.testClipping' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testCountdownCancelledByQualityDrop' started at 2026-12-23 21:59:41.815
+Test Case 'PhotographyCoreTests.testCountdownCancelledByQualityDrop' started at 2026-12-23 22:28:57.792
 Test Case 'PhotographyCoreTests.testCountdownCancelledByQualityDrop' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testCountdownCancelledByStaleFrame' started at 2026-12-23 21:59:41.816
+Test Case 'PhotographyCoreTests.testCountdownCancelledByStaleFrame' started at 2026-12-23 22:28:57.793
 Test Case 'PhotographyCoreTests.testCountdownCancelledByStaleFrame' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testCriticalMotionOverridesComposition' started at 2026-12-23 21:59:41.817
-Test Case 'PhotographyCoreTests.testCriticalMotionOverridesComposition' passed (0.101 seconds)
-Test Case 'PhotographyCoreTests.testDisabledAndBackgroundNeverCapture' started at 2026-12-23 21:59:41.918
+Test Case 'PhotographyCoreTests.testCriticalMotionOverridesComposition' started at 2026-12-23 22:28:57.794
+Test Case 'PhotographyCoreTests.testCriticalMotionOverridesComposition' passed (0.001 seconds)
+Test Case 'PhotographyCoreTests.testDisabledAndBackgroundNeverCapture' started at 2026-12-23 22:28:57.794
 Test Case 'PhotographyCoreTests.testDisabledAndBackgroundNeverCapture' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testFocusAdjustingIsHardBlocker' started at 2026-12-23 21:59:41.919
+Test Case 'PhotographyCoreTests.testFocusAdjustingIsHardBlocker' started at 2026-12-23 22:28:57.795
 Test Case 'PhotographyCoreTests.testFocusAdjustingIsHardBlocker' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testGestureHoldAndDebounce' started at 2026-12-23 21:59:41.920
+Test Case 'PhotographyCoreTests.testGestureHoldAndDebounce' started at 2026-12-23 22:28:57.796
 Test Case 'PhotographyCoreTests.testGestureHoldAndDebounce' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testGroupRequiresReadinessMeasurementsForEveryPerson' started at 2026-12-23 21:59:41.920
-Test Case 'PhotographyCoreTests.testGroupRequiresReadinessMeasurementsForEveryPerson' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testGuidanceHysteresisRejectsBriefFlip' started at 2026-12-23 21:59:41.921
+Test Case 'PhotographyCoreTests.testGroupRequiresReadinessMeasurementsForEveryPerson' started at 2026-12-23 22:28:57.796
+Test Case 'PhotographyCoreTests.testGroupRequiresReadinessMeasurementsForEveryPerson' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testGuidanceHysteresisRejectsBriefFlip' started at 2026-12-23 22:28:57.797
 Test Case 'PhotographyCoreTests.testGuidanceHysteresisRejectsBriefFlip' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testHistogramSumsToOne' started at 2026-12-23 21:59:41.922
+Test Case 'PhotographyCoreTests.testHistogramSumsToOne' started at 2026-12-23 22:28:57.798
 Test Case 'PhotographyCoreTests.testHistogramSumsToOne' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testInvalidGeometryDoesNotDivideByZero' started at 2026-12-23 21:59:41.923
+Test Case 'PhotographyCoreTests.testInvalidGeometryDoesNotDivideByZero' started at 2026-12-23 22:28:57.798
 Test Case 'PhotographyCoreTests.testInvalidGeometryDoesNotDivideByZero' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testInvalidImageRejected' started at 2026-12-23 21:59:41.923
-Test Case 'PhotographyCoreTests.testInvalidImageRejected' passed (0.101 seconds)
-Test Case 'PhotographyCoreTests.testLandscapeDoesNotRequireFaceReadiness' started at 2026-12-23 21:59:42.024
+Test Case 'PhotographyCoreTests.testInvalidImageRejected' started at 2026-12-23 22:28:57.798
+Test Case 'PhotographyCoreTests.testInvalidImageRejected' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testLandscapeDoesNotRequireFaceReadiness' started at 2026-12-23 22:28:57.798
 Test Case 'PhotographyCoreTests.testLandscapeDoesNotRequireFaceReadiness' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testManualCaptureBypassesScoreButNotSession' started at 2026-12-23 21:59:42.025
+Test Case 'PhotographyCoreTests.testManualCaptureBypassesScoreButNotSession' started at 2026-12-23 22:28:57.799
 Test Case 'PhotographyCoreTests.testManualCaptureBypassesScoreButNotSession' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testMeasurementsPerformance' started at 2026-12-23 21:59:42.025
-/mnt/c/Projects/ai_photographer/Packages/PhotographyCore/Tests/PhotographyCoreTests/PhotographyCoreTests.swift:190: Test Case 'PhotographyCoreTests.testMeasurementsPerformance' measured [Time, seconds] average: 0.005, relative standard deviation: 6.001%, values: [0.005792, 0.004938, 0.004870, 0.004823, 0.005116, 0.005155, 0.004963, 0.004799, 0.004839, 0.004822], performanceMetricID:org.swift.XCTPerformanceMetric_WallClockTime, maxPercentRelativeStandardDeviation: 10.000%, maxStandardDeviation: 0.100
-Test Case 'PhotographyCoreTests.testMeasurementsPerformance' passed (0.056 seconds)
-Test Case 'PhotographyCoreTests.testMirroredDisplay' started at 2026-12-23 21:59:42.081
-Test Case 'PhotographyCoreTests.testMirroredDisplay' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testMirroredInstructionReversesHorizontalArrow' started at 2026-12-23 21:59:42.082
+Test Case 'PhotographyCoreTests.testMeasurementsPerformance' started at 2026-12-23 22:28:57.799
+/mnt/c/Projects/ai_photographer/Packages/PhotographyCore/Tests/PhotographyCoreTests/PhotographyCoreTests.swift:190: Test Case 'PhotographyCoreTests.testMeasurementsPerformance' measured [Time, seconds] average: 0.005, relative standard deviation: 2.621%, values: [0.005056, 0.004934, 0.004767, 0.004739, 0.004751, 0.005004, 0.004733, 0.004725, 0.004846, 0.004717], performanceMetricID:org.swift.XCTPerformanceMetric_WallClockTime, maxPercentRelativeStandardDeviation: 10.000%, maxStandardDeviation: 0.100
+Test Case 'PhotographyCoreTests.testMeasurementsPerformance' passed (0.053 seconds)
+Test Case 'PhotographyCoreTests.testMirroredDisplay' started at 2026-12-23 22:28:57.852
+Test Case 'PhotographyCoreTests.testMirroredDisplay' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testMirroredInstructionReversesHorizontalArrow' started at 2026-12-23 22:28:57.853
 Test Case 'PhotographyCoreTests.testMirroredInstructionReversesHorizontalArrow' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testMissingMetricsNeverProduceReady' started at 2026-12-23 21:59:42.082
+Test Case 'PhotographyCoreTests.testMissingMetricsNeverProduceReady' started at 2026-12-23 22:28:57.854
 Test Case 'PhotographyCoreTests.testMissingMetricsNeverProduceReady' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testNonFiniteNormalization' started at 2026-12-23 21:59:42.083
+Test Case 'PhotographyCoreTests.testNonFiniteNormalization' started at 2026-12-23 22:28:57.854
 Test Case 'PhotographyCoreTests.testNonFiniteNormalization' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testOverlap' started at 2026-12-23 21:59:42.083
+Test Case 'PhotographyCoreTests.testOverlap' started at 2026-12-23 22:28:57.855
 Test Case 'PhotographyCoreTests.testOverlap' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testPreferenceLearningAndCoding' started at 2026-12-23 21:59:42.083
-Test Case 'PhotographyCoreTests.testPreferenceLearningAndCoding' passed (0.102 seconds)
-Test Case 'PhotographyCoreTests.testQualitySmoothingDoesNotHideBlockers' started at 2026-12-23 21:59:42.185
-Test Case 'PhotographyCoreTests.testQualitySmoothingDoesNotHideBlockers' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testRankingPrefersSupportedQuality' started at 2026-12-23 21:59:42.186
-Test Case 'PhotographyCoreTests.testRankingPrefersSupportedQuality' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testReferenceExactFramingMatches' started at 2026-12-23 21:59:42.186
-Test Case 'PhotographyCoreTests.testReferenceExactFramingMatches' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testReferenceMissingPoseRemainsUnknown' started at 2026-12-23 21:59:42.187
+Test Case 'PhotographyCoreTests.testPreferenceLearningAndCoding' started at 2026-12-23 22:28:57.855
+Test Case 'PhotographyCoreTests.testPreferenceLearningAndCoding' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testQualitySmoothingDoesNotHideBlockers' started at 2026-12-23 22:28:57.855
+Test Case 'PhotographyCoreTests.testQualitySmoothingDoesNotHideBlockers' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testRankingPrefersSupportedQuality' started at 2026-12-23 22:28:57.856
+Test Case 'PhotographyCoreTests.testRankingPrefersSupportedQuality' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testReferenceExactFramingMatches' started at 2026-12-23 22:28:57.856
+Test Case 'PhotographyCoreTests.testReferenceExactFramingMatches' passed (0.0 seconds)
+Test Case 'PhotographyCoreTests.testReferenceMissingPoseRemainsUnknown' started at 2026-12-23 22:28:57.856
 Test Case 'PhotographyCoreTests.testReferenceMissingPoseRemainsUnknown' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testRegionClampsToImage' started at 2026-12-23 21:59:42.187
+Test Case 'PhotographyCoreTests.testRegionClampsToImage' started at 2026-12-23 22:28:57.857
 Test Case 'PhotographyCoreTests.testRegionClampsToImage' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testSceneHysteresis' started at 2026-12-23 21:59:42.188
+Test Case 'PhotographyCoreTests.testSceneHysteresis' started at 2026-12-23 22:28:57.858
 Test Case 'PhotographyCoreTests.testSceneHysteresis' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testSelectedSubjectIsNotReplacedWhenLost' started at 2026-12-23 21:59:42.188
-Test Case 'PhotographyCoreTests.testSelectedSubjectIsNotReplacedWhenLost' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testSharpEdgesHaveMoreDetailThanUniformImage' started at 2026-12-23 21:59:42.188
+Test Case 'PhotographyCoreTests.testSelectedSubjectIsNotReplacedWhenLost' started at 2026-12-23 22:28:57.858
+Test Case 'PhotographyCoreTests.testSelectedSubjectIsNotReplacedWhenLost' passed (0.001 seconds)
+Test Case 'PhotographyCoreTests.testSharpEdgesHaveMoreDetailThanUniformImage' started at 2026-12-23 22:28:57.859
 Test Case 'PhotographyCoreTests.testSharpEdgesHaveMoreDetailThanUniformImage' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testStaleVisionIsHardBlocker' started at 2026-12-23 21:59:42.189
-Test Case 'PhotographyCoreTests.testStaleVisionIsHardBlocker' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testThirdsChoosesNearestIntersection' started at 2026-12-23 21:59:42.189
+Test Case 'PhotographyCoreTests.testStaleVisionIsHardBlocker' started at 2026-12-23 22:28:57.860
+Test Case 'PhotographyCoreTests.testStaleVisionIsHardBlocker' passed (0.101 seconds)
+Test Case 'PhotographyCoreTests.testThirdsChoosesNearestIntersection' started at 2026-12-23 22:28:57.961
 Test Case 'PhotographyCoreTests.testThirdsChoosesNearestIntersection' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testTrackingMaintainsSessionIdentity' started at 2026-12-23 21:59:42.190
-Test Case 'PhotographyCoreTests.testTrackingMaintainsSessionIdentity' passed (0.001 seconds)
-Test Case 'PhotographyCoreTests.testVisionYAxis' started at 2026-12-23 21:59:42.191
+Test Case 'PhotographyCoreTests.testTrackingMaintainsSessionIdentity' started at 2026-12-23 22:28:57.962
+Test Case 'PhotographyCoreTests.testTrackingMaintainsSessionIdentity' passed (0.101 seconds)
+Test Case 'PhotographyCoreTests.testVisionYAxis' started at 2026-12-23 22:28:58.064
 Test Case 'PhotographyCoreTests.testVisionYAxis' passed (0.0 seconds)
-Test Case 'PhotographyCoreTests.testWeightRedistributionAndCoveragePenalty' started at 2026-12-23 21:59:42.192
+Test Case 'PhotographyCoreTests.testWeightRedistributionAndCoveragePenalty' started at 2026-12-23 22:28:58.064
 Test Case 'PhotographyCoreTests.testWeightRedistributionAndCoveragePenalty' passed (0.0 seconds)
-Test Suite 'PhotographyCoreTests' passed at 2026-12-23 21:59:42.192
-	 Executed 44 tests, with 0 failures (0 unexpected) in 0.502 (0.502) seconds
-Test Suite 'Debug-linux-x86_64.xctest' passed at 2026-12-23 21:59:42.192
-	 Executed 44 tests, with 0 failures (0 unexpected) in 0.502 (0.502) seconds
-Test Suite 'All tests' passed at 2026-12-23 21:59:42.192
-	 Executed 44 tests, with 0 failures (0 unexpected) in 0.502 (0.502) seconds
+Test Suite 'PhotographyCoreTests' passed at 2026-12-23 22:28:58.065
+	 Executed 44 tests, with 0 failures (0 unexpected) in 0.295 (0.295) seconds
+Test Suite 'Debug-linux-x86_64.xctest' passed at 2026-12-23 22:28:58.065
+	 Executed 59 tests, with 0 failures (0 unexpected) in 0.31 (0.31) seconds
+Test Suite 'All tests' passed at 2026-12-23 22:28:58.065
+	 Executed 59 tests, with 0 failures (0 unexpected) in 0.31 (0.31) seconds
 ◇ Test run started.
 ↳ Testing Library Version: 6.4.4 (e8fb4ac7ece3c3e)
 ↳ Target Platform: x86_64-unknown-linux-gnu
 ✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
 Building for debugging...
 [Computing dependencies]
-Build complete! (0.99 secs)
+[1 / 8] PhotographyCore
+[2 / 9] PhotographyCore
+[9 / 14] PhotographyCoreTests-product
+[17 / 23] PhotographyCore
+[21 / 28] PhotographyCore
+[25 / 28] PhotographyCoreTests-product
+[32 / 34] PhotographyCoreTests-test-runner
+[36 / 36] PhotographyCoreTests-test-runner
+Build complete! (5.77 secs)

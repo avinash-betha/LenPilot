@@ -26,3 +26,13 @@ Implementation is based on public APIs. Apple SDK compilation remains necessary;
 - [Swift Linux toolchain installation](https://www.swift.org/install/linux/)
 
 Additional integration cross-check: [secure capture ExtensionKit registration and embedding](https://naturalcam.solutionforest.net/tutorials/camera-control-lock-screen-ios). Source snippets are not copied wholesale; symbol names, bundle keys and standard API usage inform the native implementation.
+
+Additional source-completion references:
+- [Native smile/eye features](https://developer.apple.com/documentation/coreimage/cifacefeature)
+- [ARKit native scene depth and capability checks](https://developer.apple.com/documentation/arkit/arframe/scenedepth)
+- [Vision feature-print distance](https://developer.apple.com/documentation/vision/vnfeatureprintobservation/computedistance(_:to:))
+- [Embedding native photo depth](https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/embedsdepthdatainphoto)
+- [Orienting native depth](https://developer.apple.com/documentation/avfoundation/avdepthdata/applyingexiforientation(_:))
+- [Core Image divide blend operand order](https://developer.apple.com/documentation/coreimage/cifilter-swift.class/divideblendmode())
+- [Current Xcode/macOS/device compatibility](https://developer.apple.com/xcode/system-requirements)
+- [Developer Mode on iPhone](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)

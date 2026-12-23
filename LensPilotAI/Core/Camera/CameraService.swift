@@ -59,6 +59,10 @@ final class CameraService: NSObject, CameraServicing, @unchecked Sendable {
         _ = try? await perform {
             self.wantsRunning = false
             self.frames.setActive(false)
+            if let device = self.input?.device, device.hasTorch, device.isTorchAvailable {
+                do { try device.lockForConfiguration(); device.torchMode = .off; device.unlockForConfiguration() }
+                catch { self.log.debug("Torch reset unavailable while stopping session") }
+            }
             if self.session.isRunning { self.session.stopRunning() }
         }
     }
@@ -323,6 +327,7 @@ final class CameraService: NSObject, CameraServicing, @unchecked Sendable {
             settings.flashMode = r.flash ? .on : .off
         }
         settings.isDepthDataDeliveryEnabled = r.depth && output.isDepthDataDeliveryEnabled && !(settings is AVCapturePhotoBracketSettings) && r.format != .raw && r.format != .proRAW
+        if settings.isDepthDataDeliveryEnabled { settings.embedsDepthDataInPhoto = true }
         return settings
     }
     private func perform<T>(_ operation: @escaping () throws -> T) async throws -> T {
@@ -356,16 +361,17 @@ private final class PhotoDelegate: NSObject, AVCapturePhotoCaptureDelegate {
         }
     }
     func abort(_ error: Error) {
-        lock.lock(); let callback = completion; completion = nil; lock.unlock()
-        callback?(.failure(error))
+        lock.lock(); let callback = completion; completion = nil
+        let recovered = processed.first.map { PhotoPayload(warning:"Capture ended early. The returned original was preserved; inspect it before saving.",processed:$0,processedExtension:fileExtension,raw:raw,depth:depth,metadata:metadata,brackets:processed) }
+        lock.unlock()
+        if let recovered { callback?(.success(recovered)) } else { callback?(.failure(error)) }
     }
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
         lock.lock()
         guard let callback = completion else { lock.unlock(); return }; completion = nil
         let result: Result<PhotoPayload, Error>
-        if let error = error ?? issue { result = .failure(error) }
-        else if processed.isEmpty { result = .failure(CameraError.capture("No processed photograph was returned.")) }
-        else { result = .success(PhotoPayload(processed: processed[processed.count / 2], processedExtension: fileExtension,
+        if processed.isEmpty { result = .failure(error ?? issue ?? CameraError.capture("No processed photograph was returned.")) }
+        else { result = .success(PhotoPayload(warning:(error ?? issue) != nil ? "Capture reported an error. The returned original was preserved for review." : nil,processed: processed[processed.count / 2], processedExtension: fileExtension,
             raw: raw, depth: depth, metadata: metadata, brackets: processed.count > 1 ? processed : [])) }
         lock.unlock(); callback(result)
     }

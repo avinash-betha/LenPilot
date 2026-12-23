@@ -16,6 +16,15 @@ struct CameraOverlays: View {
             }
             if let f = model.frame {
                 let imageSize = Point(x: Double(f.width), y: Double(f.height)), viewSize = Point(x: size.width, y: size.height)
+                if model.settings.values.composition == .leadingLines, let structure = f.structure {
+                    Path { path in
+                        for line in structure.lines where line.confidence > 0.55 {
+                            let a = PreviewGeometry.display(line.start,image:imageSize,view:viewSize,mirrored:model.capabilities.front)
+                            let b = PreviewGeometry.display(line.end,image:imageSize,view:viewSize,mirrored:model.capabilities.front)
+                            path.move(to:CGPoint(x:a.x,y:a.y)); path.addLine(to:CGPoint(x:b.x,y:b.y))
+                        }
+                    }.stroke(Color.lpAmber.opacity(0.5),lineWidth:1)
+                }
                 ForEach(f.subjects) { subject in
                     let top = PreviewGeometry.display(Point(x: subject.region.x, y: subject.region.y), image: imageSize, view: viewSize, mirrored: model.capabilities.front)
                     let bottom = PreviewGeometry.display(Point(x: subject.region.x + subject.region.width, y: subject.region.y + subject.region.height), image: imageSize, view: viewSize, mirrored: model.capabilities.front)
@@ -25,7 +34,7 @@ struct CameraOverlays: View {
                         .position(x: (bottom.x + top.x) / 2, y: (bottom.y + top.y) / 2)
                     if model.poseEnabled { skeleton(subject.landmarks, image: imageSize, view: viewSize).stroke(Color.lpGreen.opacity(0.7), lineWidth: 2) }
                 }
-                if let template = model.reference, let subject = template.subject {
+                if let template = model.reference, ReferencePhotographyEngine.compatibleAspect(template,frame:f), let subject = template.subject {
                     let center = PreviewGeometry.display(subject.center, image: imageSize, view: viewSize, mirrored: model.capabilities.front)
                     Image(systemName: "scope").font(.system(size: 30, weight: .ultraLight)).foregroundStyle(Color.lpAmber).position(x: center.x, y: center.y)
                     skeleton(template.landmarks, image: imageSize, view: viewSize).stroke(Color.lpAmber, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
