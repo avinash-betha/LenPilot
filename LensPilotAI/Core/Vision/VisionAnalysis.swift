@@ -7,6 +7,7 @@ struct VisionSnapshot {
     var subjects: [SubjectObservation] = []
     var scene = SceneClassification()
     var horizon: Double?
+    var horizonConfidence: Double?
     var gesture = false
     var timestamp: TimeInterval = 0
     var structure: SceneStructureMetrics?
@@ -81,7 +82,9 @@ enum VisionAnalysis {
                 item.confidence > 0.7 && ["mirror", "reflection"].contains(where: { item.identifier.lowercased().contains($0) })
             }.map { Double($0.confidence) }.max()
         }
-        if let h = horizon.results?.first, h.confidence > 0.6 { snapshot.horizon = h.angle }
+        if let h = horizon.results?.first, h.confidence > 0.6 {
+            snapshot.horizon = h.angle; snapshot.horizonConfidence = Double(h.confidence)
+        }
         snapshot.gesture = hands && (hand.results ?? []).contains(where: openPalm)
         return snapshot
     }

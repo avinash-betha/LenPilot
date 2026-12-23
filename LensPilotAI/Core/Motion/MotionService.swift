@@ -24,6 +24,7 @@ final class MotionService: @unchecked Sendable {
             if self.scores.count > 21 { self.scores.removeFirst() }
             self.value = StabilityMetrics(score: self.scores.reduce(0, +) / Double(self.scores.count),
                 roll: data.attitude.roll, pitch: data.attitude.pitch, yaw: data.attitude.yaw, angularSpeed: angular)
+            self.value?.levelRoll = HorizonEvidence.level(gravityX: data.gravity.x, gravityY: data.gravity.y)
             self.updated = ProcessInfo.processInfo.systemUptime
         }
     }

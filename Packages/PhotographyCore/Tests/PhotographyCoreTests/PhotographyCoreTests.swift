@@ -113,20 +113,20 @@ final class PhotographyCoreTests: XCTestCase {
         XCTAssertEqual(s.update(SceneClassification(mode: .food, confidence: 0.9)).mode, .food)
     }
     func testAutoCountdownAndDuplicatePrevention() {
-        var c = AutoCaptureController(); c.setEnabled(true)
+        var c = AutoCaptureController(); c.policy.goal = .qualityTarget; c.setEnabled(true)
         XCTAssertFalse(c.update(now: 0, active: true, frame: frame(0), score: goodScore))
         XCTAssertFalse(c.update(now: 0.8, active: true, frame: frame(0.8), score: goodScore)); XCTAssertEqual(c.state, .countdown)
         XCTAssertTrue(c.update(now: 1.9, active: true, frame: frame(1.9), score: goodScore))
         XCTAssertFalse(c.update(now: 2, active: true, frame: frame(2), score: goodScore)); XCTAssertEqual(c.state, .capturing)
     }
     func testCountdownCancelledByStaleFrame() {
-        var c = AutoCaptureController(); c.setEnabled(true)
+        var c = AutoCaptureController(); c.policy.goal = .qualityTarget; c.setEnabled(true)
         _ = c.update(now: 0, active: true, frame: frame(0), score: goodScore)
         _ = c.update(now: 0.8, active: true, frame: frame(0.8), score: goodScore)
         XCTAssertFalse(c.update(now: 2, active: true, frame: frame(0.8), score: goodScore)); XCTAssertNil(c.deadline)
     }
     func testCountdownCancelledByQualityDrop() {
-        var c = AutoCaptureController(); c.setEnabled(true)
+        var c = AutoCaptureController(); c.policy.goal = .qualityTarget; c.setEnabled(true)
         _ = c.update(now: 0, active: true, frame: frame(), score: goodScore)
         _ = c.update(now: 0.8, active: true, frame: frame(0.8), score: goodScore)
         XCTAssertFalse(c.update(now: 1.9, active: true, frame: frame(1.9), score: PhotoQualityEngine.aggregate([])))

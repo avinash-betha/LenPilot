@@ -30,6 +30,29 @@ import PhotographyCore
     var starting = false
     var countdown: Int?
     var captureState: CaptureState = .idle
+    var autoCaptureReason: String? = "Waiting for camera measurements"
+    /// Armed capture always shows its actual gate instead of an unrelated aesthetic suggestion.
+    var displayGuidance: GuidanceRecommendation? {
+        guard settings.values.autoCapture else { return guidance }
+        let ready = [.ready, .countdown].contains(captureState)
+        let text: String
+        if ready { text = "Ready to capture" }
+        else {
+            switch autoCaptureReason ?? "" {
+            case "Vision observations are stale", "Waiting for a fresh camera frame": text = "Hold your frame while the camera updates"
+            case "Insufficient visible detail to confirm focus": text = "Tap your subject to focus or find more light"
+            case "Stability measurement unavailable": text = "Motion sensing is unavailable; restart the camera or use the shutter"
+            case "Extreme exposure": text = "Find more even light"
+            case "Wait until every visible face has a reliable readiness measurement": text = "Keep everyone's face clearly visible"
+            default: text = autoCaptureReason ?? "Hold steady for the capture countdown"
+            }
+        }
+        let reason = settings.values.capturePolicy.goal == .clearAndSteady
+            ? "Clear & steady: focus, light and stability come first. Composition tips are optional."
+            : "Quality score target: waiting for your selected score and reliable measurements."
+        return GuidanceRecommendation(type: ready ? .ready : .steady, priority: 100, confidence: 1,
+            instruction: text, reason: reason, metric: "Capture status", expires: (frame?.timestamp ?? 0) + 1)
+    }
     var review: CaptureRecord?
     var records: [CaptureRecord] = []
     var sequenceResults: [CaptureRecord] = []
@@ -187,9 +210,9 @@ import PhotographyCore
         if settings.values.assistance {
             let correction = poseEnabled ? PoseDirectorService.correction(subject: f.primary, template: poseTemplate) : nil
             guidance = decisions.decide(f, style: settings.values.composition, mirrored: capabilities.front, pose: correction, reference:framingReference)
-            if let guidance { voice.guidance(guidance, settings: settings.values) }
+            if !settings.values.autoCapture, let guidance { voice.guidance(guidance, settings: settings.values) }
             if !simulated && !spatialMode { camera.adapt(frame: f) }
-        } else { guidance = nil; voice.stop() }
+        } else { guidance = nil; if !settings.values.autoCapture { voice.stop() } }
         if let reference { similarity = ReferencePhotographyEngine.similarity(reference, frame: f, mode: referenceMode) }
         if f.observationAge > 0.5 { expressionConfirmation = ExpressionConfirmation(); expressionsReady = captureTrigger == .quality }
         else { expressionsReady = captureTrigger == .quality || expressionConfirmation.update(subjects:f.subjects,trigger:captureTrigger,now:f.timestamp) }
@@ -218,14 +241,19 @@ import PhotographyCore
         if captureTrigger != .quality && !expressionsReady { readyScore?.blockers.append("Waiting for a confirmed smile or open-eye group readiness") }
         if capture.update(now: now, active: active && visible && !spatialMode, frame: frame, score: readyScore) { beginCapture(automatic: true) }
         captureState = capture.state
+        autoCaptureReason = capture.waitingReason
         countdown = capture.deadline.map { max(1, Int(ceil($0 - now))) }
+        if settings.values.autoCapture, countdown == nil, !busy, let displayGuidance {
+            voice.guidance(displayGuidance, settings: settings.values)
+        }
         if let countdown, countdown != lastSpokenCountdown, settings.values.voice {
+            voice.stop()
             voice.speak(String(countdown), language: settings.values.language)
         }
         lastSpokenCountdown = countdown
     }
-    func setAutomatic(_ enabled: Bool) { settings.values.autoCapture = enabled; autoWasEnabled = enabled; expressionConfirmation = ExpressionConfirmation(); expressionsReady = false; frames.setCaptureArmed(enabled); capture.setEnabled(enabled); captureState = capture.state; countdown = nil }
-    func cancelAutomatic() { settings.values.autoCapture = false; autoWasEnabled = false; expressionConfirmation = ExpressionConfirmation(); expressionsReady = false; frames.setCaptureArmed(false); manualCountdownTask?.cancel(); manualCountdownTask = nil; capture.cancel(); captureState = capture.state; countdown = nil; gestureArmed = false }
+    func setAutomatic(_ enabled: Bool) { settings.values.autoCapture = enabled; autoWasEnabled = enabled; expressionConfirmation = ExpressionConfirmation(); expressionsReady = false; frames.setCaptureArmed(enabled); capture.setEnabled(enabled); captureState = capture.state; autoCaptureReason = capture.waitingReason; countdown = nil; voice.stop() }
+    func cancelAutomatic() { settings.values.autoCapture = false; autoWasEnabled = false; expressionConfirmation = ExpressionConfirmation(); expressionsReady = false; frames.setCaptureArmed(false); manualCountdownTask?.cancel(); manualCountdownTask = nil; capture.cancel(); captureState = capture.state; autoCaptureReason = nil; countdown = nil; gestureArmed = false }
     func cancelSequence() { isSequenceCancelled = true; cancelAutomatic(); captureTask?.cancel() }
     func manualCapture() {
         guard !busy, !spatialMode else { return }

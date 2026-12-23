@@ -39,7 +39,7 @@ struct CameraOverlays: View {
                     Image(systemName: "scope").font(.system(size: 30, weight: .ultraLight)).foregroundStyle(Color.lpAmber).position(x: center.x, y: center.y)
                     skeleton(template.landmarks, image: imageSize, view: viewSize).stroke(Color.lpAmber, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
                 }
-                if let horizon = f.horizon {
+                if let horizon = HorizonEvidence.confirmedAngle(f) {
                     HStack(spacing: 6) {
                         Image(systemName: abs(horizon) < 0.035 ? "checkmark" : "level")
                         Text(String(format: "%.1f°", horizon * 180 / .pi)).monospacedDigit()

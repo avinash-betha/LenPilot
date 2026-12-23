@@ -6,11 +6,11 @@
 "5 seconds" = "5 seconds";
 "A Telugu system voice is not installed. Visual Telugu guidance remains available; install a voice in iOS Accessibility settings where supported." = "A Telugu system voice is not installed. Visual Telugu guidance remains available; install a voice in iOS Accessibility settings where supported.";
 "A confident subject-preserving crop could not be found." = "A confident subject-preserving crop could not be found.";
-"A detected horizontal line is tilted." = "A detected horizontal line is tilted.";
 "A little direction.\nA better photograph." = "A little direction.\nA better photograph.";
 "A little direction. Your point of view." = "A little direction. Your point of view.";
 "A nearby surface is close to the camera. Check your surroundings." = "A nearby surface is close to the camera. Check your surroundings.";
 "A new perspective" = "A new perspective";
+"A persistent landscape horizon agrees with the device level. This is an optional composition tip." = "A persistent landscape horizon agrees with the device level. This is an optional composition tip.";
 "A photograph is already being captured." = "A photograph is already being captured.";
 "A quiet moment" = "A quiet moment";
 "A strong vertical edge overlaps the subject region." = "A strong vertical edge overlaps the subject region.";
@@ -35,6 +35,7 @@
 "Arrange in a shallow arc so every face is visible." = "Arrange in a shallow arc so every face is visible.";
 "Arrange people in a shallow arc with every face visible." = "Arrange people in a shallow arc with every face visible.";
 "Auto" = "Auto";
+"Auto capture goal" = "Auto capture goal";
 "Auto capture is enabled explicitly in the viewfinder and resets when the camera is hidden. Manual capture always remains available." = "Auto capture is enabled explicitly in the viewfinder and resets when the camera is hidden. Manual capture always remains available.";
 "Automatic capture is waiting for" = "Automatic capture is waiting for";
 "Automatic capture trigger" = "Automatic capture trigger";
@@ -50,6 +51,7 @@
 "Best shot selection" = "Best shot selection";
 "Blur needs a reliable person mask. Crop and straighten intentionally change output dimensions. Other adjustments keep native resolution." = "Blur needs a reliable person mask. Crop and straighten intentionally change output dimensions. Other adjustments keep native resolution.";
 "Bright areas are losing detail." = "Bright areas are losing detail.";
+"Bring the subject closer to the composition target" = "Bring the subject closer to the composition target";
 "CASUAL" = "CASUAL";
 "CINEMATIC" = "CINEMATIC";
 "COLOR" = "COLOR";
@@ -77,6 +79,8 @@
 "Capture quality" = "Capture quality";
 "Capture readiness" = "Capture readiness";
 "Capture reported an error. The returned original was preserved for review." = "Capture reported an error. The returned original was preserved for review.";
+"Capture state" = "Capture state";
+"Capture status" = "Capture status";
 "Captures" = "Captures";
 "Casual" = "Casual";
 "Center crop" = "Center crop";
@@ -97,6 +101,9 @@
 "Choose your frame" = "Choose your frame";
 "Cinematic" = "Cinematic";
 "Clean exported captures after" = "Clean exported captures after";
+"Clear & steady" = "Clear & steady";
+"Clear & steady captures after focus, usable light, subject framing and stability checks. Quality score target also waits for the selected score; aesthetic estimates can keep it waiting." = "Clear & steady captures after focus, usable light, subject framing and stability checks. Quality score target also waits for the selected score; aesthetic estimates can keep it waiting.";
+"Clear & steady: focus, light and stability come first. Composition tips are optional." = "Clear & steady: focus, light and stability come first. Composition tips are optional.";
 "Clear learned preferences?" = "Clear learned preferences?";
 "Clear preferences" = "Clear preferences";
 "Color" = "Color";
@@ -165,6 +172,7 @@
 "Fashion" = "Fashion";
 "File format" = "File format";
 "Find a little inspiration" = "Find a little inspiration";
+"Find more even light" = "Find more even light";
 "Find more light and hold steady" = "Find more light and hold steady";
 "Find your photograph" = "Find your photograph";
 "Find your strongest observed view" = "Find your strongest observed view";
@@ -180,6 +188,7 @@
 "Formats" = "Formats";
 "Frame a small detail that supports the scene." = "Frame a small detail that supports the scene.";
 "Frame a small shared detail while maintaining natural proportions." = "Frame a small shared detail while maintaining natural proportions.";
+"Frame a subject or choose a scene mode" = "Frame a subject or choose a scene mode";
 "Frame alignment was uncertain. Original capture retained." = "Frame alignment was uncertain. Original capture retained.";
 "Frame inference unavailable" = "Frame inference unavailable";
 "Frame through a doorway or foreground edge without hiding the face." = "Frame through a doorway or foreground edge without hiding the face.";
@@ -202,6 +211,8 @@
 "Highlights" = "Highlights";
 "Hold an open palm for one second to arm capture. A visible countdown follows only when measurements are ready. Voice can be muted from the camera toolbar." = "Hold an open palm for one second to arm capture. A visible countdown follows only when measurements are ready. Voice can be muted from the camera toolbar.";
 "Hold steady" = "Hold steady";
+"Hold steady for the capture countdown" = "Hold steady for the capture countdown";
+"Hold your frame while the camera updates" = "Hold your frame while the camera updates";
 "Horizon" = "Horizon";
 "Include a foreground feature without blocking the distant subject." = "Include a foreground feature without blocking the distant subject.";
 "Include a little of the work environment with clear subject separation." = "Include a little of the work environment with clear subject separation.";
@@ -210,6 +221,7 @@
 "Insufficient visible detail to confirm focus" = "Insufficient visible detail to confirm focus";
 "Intelligent guidance" = "Intelligent guidance";
 "Keep adjusting your composition." = "Keep adjusting your composition.";
+"Keep everyone's face clearly visible" = "Keep everyone's face clearly visible";
 "Keep the camera near eye height for a centered headshot." = "Keep the camera near eye height for a centered headshot.";
 "Keep the horizon level in a wide landscape." = "Keep the horizon level in a wide landscape.";
 "Keep the main detail clearly visible." = "Keep the main detail clearly visible.";
@@ -273,6 +285,7 @@
 "Monochrome" = "Monochrome";
 "Most saved style" = "Most saved style";
 "Motion" = "Motion";
+"Motion sensing is unavailable; restart the camera or use the shutter" = "Motion sensing is unavailable; restart the camera or use the shutter";
 "Move closer for a clean expression-focused frame." = "Move closer for a clean expression-focused frame.";
 "Move closer for a clear, balanced view." = "Move closer for a clear, balanced view.";
 "Move closer to a meaningful detail; keep focus steady." = "Move closer to a meaningful detail; keep focus steady.";
@@ -300,6 +313,7 @@
 "Noise and focus are thumbnail estimates. Brightness is not calibrated illumination." = "Noise and focus are thumbnail estimates. Brightness is not calibrated illumination.";
 "Noise proxy" = "Noise proxy";
 "Nominal" = "Nominal";
+"None" = "None";
 "Not enough storage for a full-resolution photograph." = "Not enough storage for a full-resolution photograph.";
 "ON DEVICE" = "ON DEVICE";
 "Observed candidates" = "Observed candidates";
@@ -366,6 +380,9 @@
 "Provider" = "Provider";
 "Quality" = "Quality";
 "Quality estimate" = "Quality estimate";
+"Quality score is below your target; adjust framing or choose Clear & steady in Settings" = "Quality score is below your target; adjust framing or choose Clear & steady in Settings";
+"Quality score target" = "Quality score target";
+"Quality score target: waiting for your selected score and reliable measurements." = "Quality score target: waiting for your selected score and reliable measurements.";
 "Quality threshold" = "Quality threshold";
 "Raise the camera toward the saved position" = "Raise the camera toward the saved position";
 "Ranked using available detail, exposure and composition signals. Compare each photograph before saving." = "Ranked using available detail, exposure and composition signals. Compare each photograph before saving.";
@@ -414,6 +431,7 @@
 "Save to Photos" = "Save to Photos";
 "Saved" = "Saved";
 "Saved to your Photos library." = "Saved to your Photos library.";
+"Selected subject is not visible" = "Selected subject is not visible";
 "Selfie" = "Selfie";
 "Separate the subject from the background using tonal contrast." = "Separate the subject from the background using tonal contrast.";
 "Sequence length" = "Sequence length";
@@ -479,6 +497,7 @@
 "Take a breath and hold a comfortable pose." = "Take a breath and hold a comfortable pose.";
 "Take photograph" = "Take photograph";
 "Tap the viewfinder to focus. Touch and hold to lock focus and exposure. Lens changes clear manual exposure." = "Tap the viewfinder to focus. Touch and hold to lock focus and exposure. Lens changes clear manual exposure.";
+"Tap your subject to focus or find more light" = "Tap your subject to focus or find more light";
 "Temperature" = "Temperature";
 "Templates are creative suggestions. Live corrections use only confidently visible landmarks. No appearance or identity is evaluated." = "Templates are creative suggestions. Live corrections use only confidently visible landmarks. No appearance or identity is evaluated.";
 "The background is brighter than the subject." = "The background is brighter than the subject.";
@@ -565,7 +584,13 @@
 "Wait for the subject to settle" = "Wait for the subject to settle";
 "Wait until every detected face has a clear readiness measurement." = "Wait until every detected face has a clear readiness measurement.";
 "Wait until every visible face has a reliable readiness measurement" = "Wait until every visible face has a reliable readiness measurement";
+"Waiting before the next photograph" = "Waiting before the next photograph";
 "Waiting for a confirmed smile or open-eye group readiness" = "Waiting for a confirmed smile or open-eye group readiness";
+"Waiting for a fresh camera frame" = "Waiting for a fresh camera frame";
+"Waiting for a reliable subject detection" = "Waiting for a reliable subject detection";
+"Waiting for camera measurements" = "Waiting for camera measurements";
+"Waiting for more reliable quality measurements" = "Waiting for more reliable quality measurements";
+"Waiting reason" = "Waiting reason";
 "Walk slowly together and look toward each other." = "Walk slowly together and look toward each other.";
 "Warm" = "Warm";
 "White balance" = "White balance";

@@ -49,7 +49,7 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     func setDevice(_ d: AVCaptureDevice) { lock.lock(); device = d; lock.unlock() }
     func reset() {
         lock.lock(); generation += 1; cache = VisionSnapshot(); lock.unlock()
-        queue.async { [weak self] in self?.tracker.reset(); self?.scene = SceneStabilizer(); self?.previousSubject = nil }
+        queue.async { [weak self] in self?.tracker.reset(); self?.scene = SceneStabilizer(); self?.previousSubject = nil; self?.lastSubjectSpeed = nil }
     }
     func select(_ point: Point) { queue.async { [weak self] in self?.tracker.select(at: point) } }
     func captureOutput(_ output: AVCaptureOutput, didDrop sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) { dropped += 1 }
@@ -82,9 +82,13 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
                     let start = ProcessInfo.processInfo.systemUptime
                     defer { self.lock.lock(); self.heavyBusy = false; self.lock.unlock() }
                     do {
-                        var result = try VisionAnalysis.analyze(image, classify: classify, hands: !constrained)
+                        // Bound live inference work. Normalized boxes still refer to the original aspect.
+                        // Preview and full-resolution AVCapturePhoto output are unaffected.
+                        let scale = min(1, 960 / max(image.extent.width, image.extent.height))
+                        let analysisImage = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+                        var result = try VisionAnalysis.analyze(analysisImage, classify: classify, hands: !constrained)
                         if classify {
-                            result.structure = self.heavyMeasurements.measure(image, subject: result.subjects.max { $0.region.area < $1.region.area }?.region, includeGeometry: true)?.structure
+                            result.structure = self.heavyMeasurements.measure(analysisImage, subject: result.subjects.max { $0.region.area < $1.region.area }?.region, includeGeometry: true)?.structure
                             result.structure?.reflectiveSurfaceConfidence = result.reflectiveSurfaceConfidence
                             result.featureDistance = try reference?.distance(to: image)
                         }
@@ -121,7 +125,7 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
                     }
                 }
             }
-            let fresh = now - snapshot.timestamp < (constrained ? 1.3 : 0.65)
+            let fresh = now - snapshot.timestamp < AnalysisLimits.maxObservationAge
             let subjects = tracker.update(fresh ? snapshot.subjects : [])
             let primary: SubjectObservation?
             if let selected = tracker.selectedID { primary = subjects.first { $0.id == selected } }
@@ -140,6 +144,7 @@ final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
                 gesture: fresh && snapshot.gesture, focusAdjusting: camera?.isAdjustingFocus ?? true,
                 width: CVPixelBufferGetWidth(pixel), height: CVPixelBufferGetHeight(pixel))
             frame.observationAge = max(0, now - snapshot.timestamp)
+            frame.horizonConfidence = fresh ? snapshot.horizonConfidence : nil
             frame.structure = fresh ? snapshot.structure : nil; frame.featureDistance = snapshot.featureDistance
             frame.spatial = spatial; frame.depth = depth
             lock.lock(); let wantsThumbnail = thumbnailsEnabled; lock.unlock()

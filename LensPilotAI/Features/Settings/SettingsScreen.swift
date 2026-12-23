@@ -17,7 +17,13 @@ struct SettingsScreen: View {
                     Picker("Composition", selection: $settings.values.composition) { ForEach(CompositionStyle.allCases) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) } }
                 }
                 Section("Capture readiness") {
-                    valueSlider("Quality threshold", value: $settings.values.capturePolicy.threshold, range: 65...98, format: "%.0f / 100")
+                    Picker("Auto capture goal", selection: $settings.values.capturePolicy.goal) {
+                        ForEach(CaptureGoal.allCases) { Text(LocalizedStringKey($0.title)).tag($0) }
+                    }
+                    Text("Clear & steady captures after focus, usable light, subject framing and stability checks. Quality score target also waits for the selected score; aesthetic estimates can keep it waiting.").font(.caption).foregroundStyle(.secondary)
+                    if settings.values.capturePolicy.goal == .qualityTarget {
+                        valueSlider("Quality threshold", value: $settings.values.capturePolicy.threshold, range: 65...98, format: "%.0f / 100")
+                    }
                     valueSlider("Stability window", value: $settings.values.capturePolicy.stableDuration, range: 0.3...3, format: "%.1f s")
                     valueSlider("Countdown", value: $settings.values.capturePolicy.countdown, range: 1...10, format: "%.0f s")
                     valueSlider("Cooldown", value: $settings.values.capturePolicy.cooldown, range: 1...10, format: "%.0f s")
@@ -132,6 +138,9 @@ struct DiagnosticsScreen: View {
                 LabeledContent("Current shutter", value: String(format: "%.5f s", model.capabilities.shutter))
             }
             Section("Last active session") {
+                LabeledContent("Auto capture goal", value: model.settings.values.capturePolicy.goal.title)
+                LabeledContent("Capture state", value: model.captureState.rawValue)
+                LabeledContent("Waiting reason", value: model.autoCaptureReason ?? "None")
                 LabeledContent("Analysis frequency", value: String(format: "%.1f Hz", model.analysisHz))
                 LabeledContent("Vision latency", value: String(format: "%.0f ms", model.latency * 1000))
                 LabeledContent("Dropped analysis frames", value: "\(model.droppedFrames)")

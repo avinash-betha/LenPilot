@@ -117,6 +117,7 @@ public struct StabilityMetrics: Codable, Sendable {
     public var yaw: Double
     public var angularSpeed: Double
     public var subjectSpeed: Double?
+    public var levelRoll: Double? = nil
     public init(score: Double, roll: Double = 0, pitch: Double = 0, yaw: Double = 0,
                 angularSpeed: Double = 0, subjectSpeed: Double? = nil) {
         self.score = unit(score); self.roll = roll; self.pitch = pitch; self.yaw = yaw
@@ -132,6 +133,7 @@ public struct FrameAnalysis: Codable, Sendable {
     public var measurements: ImageMeasurements
     public var stability: StabilityMetrics?
     public var horizon: Double?
+    public var horizonConfidence: Double? = nil
     public var gesture: Bool
     public var focusAdjusting: Bool
     public var width: Int; public var height: Int

@@ -41,14 +41,15 @@ public enum PhotoQualityEngine {
         }
         if !frame.scene.mode.allowsMotion, (frame.stability?.subjectSpeed ?? 0) > 0.12 { blockers.append("Subject is moving") }
         if frame.stability == nil { blockers.append("Stability measurement unavailable") }
-        if frame.observationAge > 0.5 && (frame.primary != nil || frame.scene.mode.expectsPeople) { blockers.append("Vision observations are stale") }
-        if c.confidence == 0 { blockers.append("Composition measurement unavailable") }
+        if frame.observationAge >= AnalysisLimits.maxObservationAge && (frame.primary != nil || frame.scene.mode.expectsPeople) { blockers.append("Vision observations are stale") }
+        if c.confidence == 0 && !CaptureReadiness.permitsWholeScene(frame.scene.mode) { blockers.append("Composition measurement unavailable") }
         if frame.scene.mode == .group && frame.subjects.filter({ $0.kind == .person || $0.kind == .face }).count < 2 {
             blockers.append("Group not detected")
         }
         if frame.scene.mode == .group || frame.scene.mode == .couple {
             let people = frame.subjects.filter { $0.kind == .person || $0.kind == .face }
-            if people.count < 2 || people.contains(where: { ($0.faceQuality ?? 0) < 0.55 }) {
+            // Native face quality ranks alternatives; it is not a calibrated readiness probability.
+            if people.count < 2 || people.contains(where: { $0.faceQuality == nil }) {
                 blockers.append("Wait until every visible face has a reliable readiness measurement")
             }
         }
@@ -63,6 +64,8 @@ public struct PhotographyDecisionEngine: Sendable {
     private var pending: GuidanceType?
     private var pendingSince: TimeInterval = 0
     private var changed: TimeInterval = 0
+    private var horizonSince: TimeInterval?
+    private var previousHorizon: Double?
     public init() {}
     public mutating func reset() { self = Self() }
 
@@ -98,9 +101,20 @@ public struct PhotographyDecisionEngine: Sendable {
             if live.region.height < targetBox.height * 0.75 { add(.closer,68,live.confidence,"Step closer to match the reference framing","The subject is smaller than in the selected reference.","Reference") }
             if live.region.height > targetBox.height * 1.25 { add(.backward,68,live.confidence,"Step backward to match the reference framing","The subject is larger than in the selected reference.","Reference") }
         }
-        if let angle = frame.horizon, abs(angle) > 0.035 {
-            add(angle > 0 ? .counterclockwise : .clockwise, 75, 0.75, "Straighten the horizon",
-                "A detected horizontal line is tilted.", "Horizon", nil, abs(angle))
+        if let angle = HorizonEvidence.confirmedAngle(frame), abs(angle) > 0.06 {
+            if let previousHorizon, angle * previousHorizon > 0, abs(angle - previousHorizon) < 0.03 {
+                if let horizonSince, now - horizonSince >= 0.8 {
+                    add(angle > 0 ? .counterclockwise : .clockwise, 50, frame.horizonConfidence ?? 0, "Straighten the horizon",
+                        "A persistent landscape horizon agrees with the device level. This is an optional composition tip.", "Horizon", nil, abs(angle))
+                }
+            } else {
+                horizonSince = now
+                if current?.metric == "Horizon" { current = nil }
+            }
+            previousHorizon = angle
+        } else {
+            horizonSince = nil; previousHorizon = nil
+            if current?.metric == "Horizon" { current = nil }
         }
         if let offset = c.offset, c.confidence >= 0.65 {
             // Camera pan moves a stationary subject opposite the pan in an unmirrored rear preview.

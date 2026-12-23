@@ -37,8 +37,8 @@ public struct CompositionMetrics: Sendable {
 public enum CompositionAnalyzer {
     public static func analyze(_ frame: FrameAnalysis, style: CompositionStyle) -> CompositionMetrics {
         guard let subject = frame.primary else {
-            if let horizon = frame.horizon {
-                return CompositionMetrics(score: unit(1 - abs(horizon) / 0.25), confidence: 0.7, criticalCrop: false)
+            if let horizon = HorizonEvidence.confirmedAngle(frame) {
+                return CompositionMetrics(score: unit(1 - abs(horizon) / 0.25), confidence: frame.horizonConfidence ?? 0, criticalCrop: false)
             }
             return CompositionMetrics(score: 0, confidence: 0, criticalCrop: false)
         }

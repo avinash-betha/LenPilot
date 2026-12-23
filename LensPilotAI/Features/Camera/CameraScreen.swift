@@ -136,20 +136,20 @@ struct CameraScreen: View {
     }
     private var guidanceBanner: some View {
         HStack(spacing: 12) {
-            Image(systemName: model.guidance?.type.symbol ?? "viewfinder").font(.system(size: 22, weight: .light))
+            Image(systemName: model.displayGuidance?.type.symbol ?? "viewfinder").font(.system(size: 22, weight: .light))
                 .frame(width: 38, height: 38).background(.white.opacity(0.08), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
-                Text(model.guidance.map { GuidanceLocalization.text($0.instruction, language: model.settings.values.language) } ?? "Find your photograph")
+                Text(model.displayGuidance.map { GuidanceLocalization.text($0.instruction, language: model.settings.values.language) } ?? "Find your photograph")
                     .font(.system(.subheadline, design: .rounded, weight: .medium))
-                Text(LocalizedStringKey(model.guidance?.reason ?? "A little direction. Your point of view.")).font(.caption2).foregroundStyle(.white.opacity(0.65)).lineLimit(2)
+                Text(LocalizedStringKey(model.displayGuidance?.reason ?? "A little direction. Your point of view.")).font(.caption2).foregroundStyle(.white.opacity(0.65)).lineLimit(2)
             }
             Spacer(minLength: 0)
-            if model.guidance?.type == .ready { Image(systemName: "checkmark").accessibilityLabel("Ready") }
+            if model.displayGuidance?.type == .ready { Image(systemName: "checkmark").accessibilityLabel("Ready") }
         }
-        .foregroundStyle(model.guidance?.type == .ready ? Color.lpGreen : Color.lpAmber)
+        .foregroundStyle(model.displayGuidance?.type == .ready ? Color.lpGreen : Color.lpAmber)
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.lpPanel.opacity(0.85), in: RoundedRectangle(cornerRadius: 20))
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: model.guidance?.id)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: model.displayGuidance?.id)
     }
     private var bottomBar: some View {
         VStack(spacing: 17) {
